@@ -265,11 +265,14 @@ Public Class LoginForm
             ElseIf UserSession.Role = "mahasiswa" Then
                 Try
                     Dim pMhs As New Dictionary(Of String, Object) From {{"userId", UserSession.UserId}}
-                    Dim dtMhs As DataTable = ModKoneksi.ExecuteQuery("SELECT nim, angkatan FROM mahasiswa_profiles WHERE user_id = @userId", pMhs)
+                    Dim dtMhs As DataTable = ModKoneksi.ExecuteQuery("SELECT nim, angkatan, kelas FROM mahasiswa_profiles WHERE user_id = @userId", pMhs)
                     If dtMhs IsNot Nothing AndAlso dtMhs.Rows.Count > 0 Then
                         Dim rM = dtMhs.Rows(0)
                         UserSession.NIM = If(IsDBNull(rM("nim")), "", rM("nim").ToString())
                         UserSession.Angkatan = If(IsDBNull(rM("angkatan")), 0, Convert.ToInt32(rM("angkatan")))
+                        If dtMhs.Columns.Contains("kelas") AndAlso Not IsDBNull(rM("kelas")) Then
+                            UserSession.Kelas = rM("kelas").ToString().Trim()
+                        End If
                     End If
                 Catch
                 End Try
@@ -319,6 +322,7 @@ Public Class LoginForm
                 UserSession.GelarBelakang = fallbackUser.GelarBelakang
                 UserSession.NIM = fallbackUser.Nim
                 UserSession.Angkatan = fallbackUser.Angkatan
+                UserSession.Kelas = fallbackUser.Kelas
 
                 If UserSession.Role = "admin" OrElse UserSession.Role = "superadmin" Then
                     UserSession.NamaProdi = "Seluruh Jurusan"

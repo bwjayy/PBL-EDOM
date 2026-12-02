@@ -1,8 +1,21 @@
 Imports System.Data
 Imports System.Data.Common
 
+Public Class StudyProgramOption
+    Public Property Id As Integer
+    Public Property Code As String = String.Empty
+    Public Property Name As String = String.Empty
+
+    Public Overrides Function ToString() As String
+        Return Name
+    End Function
+End Class
+
 Public Class CourseOfferingItem
     Public Property OfferingId As Integer
+    Public Property StudyProgramId As Integer
+    Public Property ProdiCode As String = String.Empty
+    Public Property ProdiName As String = String.Empty
     Public Property KodeMk As String = String.Empty
     Public Property NamaMk As String = String.Empty
     Public Property Kelas As String = String.Empty
@@ -57,7 +70,7 @@ Public Module EdomEvaluationRepository
 
         Dim sqlOfferings As String =
             "CREATE TABLE IF NOT EXISTS course_offerings (" &
-            "    id INT PRIMARY KEY, " &
+            "    id INT AUTO_INCREMENT PRIMARY KEY, " &
             "    study_program_id INT NOT NULL, " &
             "    dosen_id BIGINT NOT NULL, " &
             "    kode_mk VARCHAR(20) NOT NULL, " &
@@ -86,62 +99,311 @@ Public Module EdomEvaluationRepository
 
         ModKoneksi.ExecuteNonQuery(sqlOfferings)
         ModKoneksi.ExecuteNonQuery(sqlAnswers)
-
-        Dim countObj = ModKoneksi.ExecuteScalar("SELECT COUNT(*) FROM course_offerings")
-        If countObj IsNot Nothing AndAlso Convert.ToInt32(countObj) = 0 Then
-            SeedDefaultOfferings()
-        End If
+        Try
+            ModKoneksi.ExecuteNonQuery("ALTER TABLE course_offerings MODIFY COLUMN id INT NOT NULL AUTO_INCREMENT")
+        Catch
+        End Try
 
         tablesChecked = True
     End Sub
 
-    Private Sub SeedDefaultOfferings()
-        Dim seeds = {
-            (1, 1, 2L, "TIK302", "Manajemen Proyek TIK", "TI-3C", 3),
-            (2, 1, 2L, "TIK301", "Pemrograman Visual", "TI-3C", 3),
-            (3, 1, 2L, "TIK304", "Kecerdasan Buatan (AI)", "TI-3C", 3),
-            (4, 2, 4L, "TMJ308", "Analisis dan Desain Sistem Informasi", "TMJ-3A", 3),
-            (5, 2, 4L, "TMJ306", "Pemrograman Web Lanjut", "TMJ-3A", 3),
-            (6, 3, 2L, "TMD301", "Pemrograman Visual", "TMD-3A", 3),
-            (7, 4, 4L, "RKS302", "Keamanan Sistem Informasi", "RKS-3A", 3)
-        }
+    Public Function ParseKelasList(rawText As String) As List(Of String)
+        Dim result As New List(Of String)()
+        If String.IsNullOrWhiteSpace(rawText) Then Return result
 
-        For Each s In seeds
-            Try
-                Dim p As New Dictionary(Of String, Object) From {
-                    {"id", s.Item1},
-                    {"prodi", s.Item2},
-                    {"dosen", s.Item3},
-                    {"kode", s.Item4},
-                    {"nama", s.Item5},
-                    {"kelas", s.Item6},
-                    {"sks", s.Item7}
-                }
-                ModKoneksi.ExecuteNonQuery(
-                    "INSERT IGNORE INTO course_offerings (id, study_program_id, dosen_id, kode_mk, nama_mk, kelas, sks, semester) " &
-                    "VALUES (@id, @prodi, @dosen, @kode, @nama, @kelas, @sks, '2026/2027 Ganjil')", p)
-            Catch
-            End Try
+        Dim parts = rawText.Split(New Char() {","c, ";"c}, StringSplitOptions.RemoveEmptyEntries)
+        For Each part In parts
+            Dim cleaned = part.Trim().ToUpper()
+            If cleaned <> "" AndAlso Not result.Contains(cleaned) Then
+                result.Add(cleaned)
+            End If
         Next
-    End Sub
+        Return result
+    End Function
 
-    Public Function GetOfferingsForMahasiswa(mahasiswaId As Long, studyProgramId As Integer, semester As String) As List(Of CourseOfferingItem)
+    Public Function ValidateAndNormalizeOfferings(dosenId As Long, offerings As List(Of CourseOfferingItem), ByRef cleanList As List(Of CourseOfferingItem), ByRef errorMsg As String) As Boolean
+        cleanList = New List(Of CourseOfferingItem)()
+        errorMsg = String.Empty
+
+        If dosenId <= 0 Then
+            errorMsg = "ID dosen tidak valid."
+            Return False
+        End If
+
+        Dim seenKeys As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        If offerings Is Nothing Then Return True
+
+        For Each item In offerings
+            If item Is Nothing Then Continue For
+            Dim kode = If(item.KodeMk, String.Empty).Trim().ToUpper()
+            Dim nama = If(item.NamaMk, String.Empty).Trim()
+            Dim kelas = If(item.Kelas, String.Empty).Trim().ToUpper()
+            Dim semester = If(item.Semester, String.Empty).Trim()
+            Dim sks = item.Sks
+            Dim prodiId = item.StudyProgramId
+
+            If prodiId <= 0 OrElse String.IsNullOrWhiteSpace(kode) OrElse String.IsNullOrWhiteSpace(nama) OrElse
+               String.IsNullOrWhiteSpace(kelas) OrElse String.IsNullOrWhiteSpace(semester) OrElse sks < 1 OrElse sks > 6 Then
+                errorMsg = "Setiap baris mata kuliah harus memiliki prodi, kode MK, nama MK, kelas, semester, dan SKS (1 sampai 6)."
+                Return False
+            End If
+            If kode.Length > 20 Then
+                errorMsg = "Kode MK maksimal 20 karakter (" & kode & ")."
+                Return False
+            End If
+            If nama.Length > 150 Then
+                errorMsg = "Nama mata kuliah maksimal 150 karakter."
+                Return False
+            End If
+            If kelas.Length > 20 Then
+                errorMsg = "Nama kelas maksimal 20 karakter (" & kelas & ")."
+                Return False
+            End If
+            If semester.Length > 30 Then
+                errorMsg = "Nama semester maksimal 30 karakter."
+                Return False
+            End If
+
+            Dim dedupKey = $"{prodiId}|{kode}|{kelas}|{semester}"
+            If seenKeys.Contains(dedupKey) Then Continue For
+            seenKeys.Add(dedupKey)
+
+            cleanList.Add(New CourseOfferingItem With {
+                .OfferingId = item.OfferingId,
+                .StudyProgramId = prodiId,
+                .KodeMk = kode,
+                .NamaMk = nama,
+                .Kelas = kelas,
+                .Sks = sks,
+                .Semester = semester,
+                .DosenId = dosenId
+            })
+        Next
+
+        Return True
+    End Function
+
+    Public ReadOnly SemesterOptions As String() = {
+        "2026/2027 Ganjil",
+        "2025/2026 Genap",
+        "2025/2026 Ganjil"
+    }
+
+    Public Function GetStudyPrograms() As List(Of StudyProgramOption)
+        Dim list As New List(Of StudyProgramOption)()
+        Try
+            Dim dt As DataTable = ModKoneksi.ExecuteQuery("SELECT id, code, name FROM study_programs ORDER BY id ASC")
+            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                For Each r As DataRow In dt.Rows
+                    list.Add(New StudyProgramOption With {
+                        .Id = Convert.ToInt32(r("id")),
+                        .Code = r("code").ToString().Trim(),
+                        .Name = r("name").ToString().Trim()
+                    })
+                Next
+                Return list
+            End If
+        Catch
+        End Try
+
+        Return New List(Of StudyProgramOption) From {
+            New StudyProgramOption With {.Id = 1, .Code = "TI", .Name = "Teknik Informatika"},
+            New StudyProgramOption With {.Id = 2, .Code = "TMJ", .Name = "Teknik Multimedia dan Jaringan"},
+            New StudyProgramOption With {.Id = 3, .Code = "TMD", .Name = "Teknik Multimedia Digital"},
+            New StudyProgramOption With {.Id = 4, .Code = "RKS", .Name = "Rekayasa Keamanan Siber"}
+        }
+    End Function
+
+    Public Function GetOfferingsByDosen(dosenId As Long) As List(Of CourseOfferingItem)
         EnsureTablesReady()
 
         Dim sql As String =
-            "SELECT co.id, co.kode_mk, co.nama_mk, co.kelas, co.sks, co.semester, co.dosen_id, " &
+            "SELECT co.id, co.study_program_id, COALESCE(sp.code, '') AS prodi_code, COALESCE(sp.name, 'Umum') AS prodi_name, " &
+            "       co.kode_mk, co.nama_mk, co.kelas, co.sks, co.semester, co.dosen_id " &
+            "FROM course_offerings co " &
+            "LEFT JOIN study_programs sp ON sp.id = co.study_program_id " &
+            "WHERE co.dosen_id = @dosenId " &
+            "ORDER BY co.semester DESC, co.kode_mk ASC, co.kelas ASC, co.id ASC"
+
+        Dim p As New Dictionary(Of String, Object) From {{"dosenId", dosenId}}
+        Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql, p)
+        Dim list As New List(Of CourseOfferingItem)()
+
+        For Each r As DataRow In dt.Rows
+            list.Add(New CourseOfferingItem With {
+                .OfferingId = Convert.ToInt32(r("id")),
+                .StudyProgramId = Convert.ToInt32(r("study_program_id")),
+                .ProdiCode = r("prodi_code").ToString().Trim(),
+                .ProdiName = r("prodi_name").ToString().Trim(),
+                .KodeMk = r("kode_mk").ToString().Trim(),
+                .NamaMk = r("nama_mk").ToString().Trim(),
+                .Kelas = r("kelas").ToString().Trim(),
+                .Sks = Convert.ToInt32(r("sks")),
+                .Semester = r("semester").ToString().Trim(),
+                .DosenId = Convert.ToInt64(r("dosen_id"))
+            })
+        Next
+
+        Return list
+    End Function
+
+    Public Function CountAnswersForOffering(offeringId As Integer) As Integer
+        If offeringId <= 0 Then Return 0
+        EnsureTablesReady()
+        Dim p As New Dictionary(Of String, Object) From {{"offeringId", offeringId}}
+        Dim cnt = ModKoneksi.ExecuteScalar("SELECT COUNT(*) FROM edom_answers WHERE offering_id = @offeringId", p)
+        Return If(cnt Is Nothing OrElse IsDBNull(cnt), 0, Convert.ToInt32(cnt))
+    End Function
+
+    Public Function GetOfferingSummaryByDosen(Optional semester As String = "2026/2027 Ganjil") As Dictionary(Of Long, String)
+        Dim result As New Dictionary(Of Long, String)()
+        Try
+            EnsureTablesReady()
+            Dim sql As String =
+                "SELECT dosen_id, COUNT(DISTINCT kode_mk) AS mk_count, COUNT(*) AS kelas_count " &
+                "FROM course_offerings WHERE semester = @semester GROUP BY dosen_id"
+            Dim p As New Dictionary(Of String, Object) From {{"semester", semester}}
+            Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql, p)
+            For Each r As DataRow In dt.Rows
+                Dim dosenId = Convert.ToInt64(r("dosen_id"))
+                Dim mkCount = Convert.ToInt32(r("mk_count"))
+                Dim kelasCount = Convert.ToInt32(r("kelas_count"))
+                result(dosenId) = $"{mkCount} MK ({kelasCount} Kelas)"
+            Next
+        Catch
+        End Try
+        Return result
+    End Function
+
+    Public Function GetTotalOfferingsCount(Optional semester As String = "2026/2027 Ganjil") As Integer
+        EnsureTablesReady()
+        Dim p As New Dictionary(Of String, Object) From {{"semester", semester}}
+        Dim cnt = ModKoneksi.ExecuteScalar(
+            "SELECT COUNT(*) FROM course_offerings co " &
+            "INNER JOIN users u ON u.id = co.dosen_id " &
+            "WHERE co.semester = @semester AND COALESCE(u.is_deleted, 0) = 0", p)
+        Return If(cnt Is Nothing OrElse IsDBNull(cnt), 0, Convert.ToInt32(cnt))
+    End Function
+
+    Public Function SaveDosenOfferings(dosenId As Long, offerings As List(Of CourseOfferingItem), ByRef errorMsg As String) As Boolean
+        Dim cleanList As List(Of CourseOfferingItem) = Nothing
+        If Not ValidateAndNormalizeOfferings(dosenId, offerings, cleanList, errorMsg) Then
+            Return False
+        End If
+
+        Try
+            EnsureTablesReady()
+
+            ' Update existing rows in place so edom_answers foreign keys are not wiped by ON DELETE CASCADE.
+            Using conn As DbConnection = ModKoneksi.OpenConnection()
+                Using tx As DbTransaction = conn.BeginTransaction()
+                    Try
+                        Dim existingIds As New HashSet(Of Integer)()
+                        Using cmdGet As DbCommand = ModKoneksi.CreateCommand(
+                            "SELECT id FROM course_offerings WHERE dosen_id = @dosenId",
+                            conn,
+                            New Dictionary(Of String, Object) From {{"dosenId", dosenId}})
+                            cmdGet.Transaction = tx
+                            Using rdr = cmdGet.ExecuteReader()
+                                While rdr.Read()
+                                    existingIds.Add(Convert.ToInt32(rdr("id")))
+                                End While
+                            End Using
+                        End Using
+
+                        Dim keptIds As New HashSet(Of Integer)()
+                        For Each item In cleanList
+                            If item.OfferingId > 0 AndAlso existingIds.Contains(item.OfferingId) Then
+                                keptIds.Add(item.OfferingId)
+                            End If
+                        Next
+
+                        For Each oldId In existingIds
+                            If Not keptIds.Contains(oldId) Then
+                                Using cmdDel As DbCommand = ModKoneksi.CreateCommand(
+                                    "DELETE FROM course_offerings WHERE id = @id AND dosen_id = @dosenId",
+                                    conn,
+                                    New Dictionary(Of String, Object) From {{"id", oldId}, {"dosenId", dosenId}})
+                                    cmdDel.Transaction = tx
+                                    cmdDel.ExecuteNonQuery()
+                                End Using
+                            End If
+                        Next
+
+                        For Each item In cleanList
+                            If item.OfferingId > 0 AndAlso existingIds.Contains(item.OfferingId) Then
+                                Dim pUpd As New Dictionary(Of String, Object) From {
+                                    {"id", item.OfferingId},
+                                    {"dosenId", dosenId},
+                                    {"prodiId", item.StudyProgramId},
+                                    {"kode", item.KodeMk},
+                                    {"nama", item.NamaMk},
+                                    {"kelas", item.Kelas},
+                                    {"sks", item.Sks},
+                                    {"semester", item.Semester}
+                                }
+                                Using cmdUpd As DbCommand = ModKoneksi.CreateCommand(
+                                    "UPDATE course_offerings SET study_program_id = @prodiId, kode_mk = @kode, nama_mk = @nama, " &
+                                    "kelas = @kelas, sks = @sks, semester = @semester WHERE id = @id AND dosen_id = @dosenId",
+                                    conn, pUpd)
+                                    cmdUpd.Transaction = tx
+                                    cmdUpd.ExecuteNonQuery()
+                                End Using
+                            Else
+                                Dim pIns As New Dictionary(Of String, Object) From {
+                                    {"prodiId", item.StudyProgramId},
+                                    {"dosenId", dosenId},
+                                    {"kode", item.KodeMk},
+                                    {"nama", item.NamaMk},
+                                    {"kelas", item.Kelas},
+                                    {"sks", item.Sks},
+                                    {"semester", item.Semester}
+                                }
+                                Using cmdIns As DbCommand = ModKoneksi.CreateCommand(
+                                    "INSERT INTO course_offerings (study_program_id, dosen_id, kode_mk, nama_mk, kelas, sks, semester) " &
+                                    "VALUES (@prodiId, @dosenId, @kode, @nama, @kelas, @sks, @semester)",
+                                    conn, pIns)
+                                    cmdIns.Transaction = tx
+                                    cmdIns.ExecuteNonQuery()
+                                End Using
+                            End If
+                        Next
+
+                        tx.Commit()
+                        Return True
+                    Catch
+                        tx.Rollback()
+                        Throw
+                    End Try
+                End Using
+            End Using
+        Catch ex As Exception
+            errorMsg = ex.Message
+            Return False
+        End Try
+    End Function
+
+    Public Function GetOfferingsForMahasiswa(mahasiswaId As Long, studyProgramId As Integer, semester As String, Optional kelas As String = "") As List(Of CourseOfferingItem)
+        EnsureTablesReady()
+
+        Dim kelasFilter As String = If(kelas, String.Empty).Trim().ToUpper()
+        Dim sql As String =
+            "SELECT co.id, co.study_program_id, co.kode_mk, co.nama_mk, co.kelas, co.sks, co.semester, co.dosen_id, " &
             "       u.name AS dosen_name, dp.gelar_depan, dp.gelar_belakang, " &
             "       EXISTS(SELECT 1 FROM edom_answers a WHERE a.mahasiswa_id = @mhsId AND a.offering_id = co.id) AS sudah_terisi " &
             "FROM course_offerings co " &
             "INNER JOIN users u ON u.id = co.dosen_id " &
             "LEFT JOIN dosen_profiles dp ON dp.user_id = u.id " &
             "WHERE co.study_program_id = @prodiId AND co.semester = @semester " &
-            "ORDER BY co.id ASC"
+            "  AND COALESCE(u.is_deleted, 0) = 0 " &
+            "  AND (@kelas = '' OR UPPER(co.kelas) = @kelas) " &
+            "ORDER BY u.name ASC, co.kode_mk ASC, co.kelas ASC"
 
         Dim p As New Dictionary(Of String, Object) From {
             {"mhsId", mahasiswaId},
             {"prodiId", studyProgramId},
-            {"semester", semester}
+            {"semester", semester},
+            {"kelas", kelasFilter}
         }
 
         Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql, p)
@@ -155,6 +417,7 @@ Public Module EdomEvaluationRepository
 
             list.Add(New CourseOfferingItem With {
                 .OfferingId = Convert.ToInt32(r("id")),
+                .StudyProgramId = Convert.ToInt32(r("study_program_id")),
                 .KodeMk = r("kode_mk").ToString(),
                 .NamaMk = r("nama_mk").ToString(),
                 .Kelas = r("kelas").ToString(),

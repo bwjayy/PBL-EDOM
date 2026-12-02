@@ -1,4 +1,5 @@
 Imports System.Data
+Imports System.Data.Common
 Imports System.Linq
 
 Public Class UserAccountModel
@@ -18,6 +19,7 @@ Public Class UserAccountModel
     ' Khusus Mahasiswa
     Public Property Nim As String = ""
     Public Property Angkatan As Integer = 2022
+    Public Property Kelas As String = ""
     Public Property StatusEdom As String = "Selesai"
 
     ' Soft Delete Flag
@@ -66,6 +68,14 @@ Public Module AkunRepository
             ModKoneksi.ExecuteNonQuery("ALTER TABLE users ADD COLUMN is_deleted TINYINT(1) NOT NULL DEFAULT 0")
         Catch
         End Try
+        Try
+            ModKoneksi.ExecuteNonQuery("ALTER TABLE mahasiswa_profiles ADD COLUMN kelas VARCHAR(20) NOT NULL DEFAULT ''")
+        Catch
+        End Try
+        Try
+            ModKoneksi.ExecuteNonQuery("ALTER TABLE users MODIFY COLUMN id BIGINT NOT NULL AUTO_INCREMENT")
+        Catch
+        End Try
         columnChecked = True
     End Sub
 
@@ -87,7 +97,43 @@ Public Module AkunRepository
             .Prodi = "Seluruh Jurusan"
         })
 
-        ' Dosen
+        ' Dosen (kelas TI-3C)
+        inMemoryAccounts.Add(New UserAccountModel With {
+            .Id = 12,
+            .Role = "dosen",
+            .Nama = "Anggi Mardiyono",
+            .Email = "anggi.mardiyono@pnj.ac.id",
+            .PasswordHash = "dosen123",
+            .ProdiId = 1,
+            .Prodi = "Teknik Informatika",
+            .Nidn = "-",
+            .GelarDepan = "",
+            .GelarBelakang = ""
+        })
+        inMemoryAccounts.Add(New UserAccountModel With {
+            .Id = 4,
+            .Role = "dosen",
+            .Nama = "Anita Hidayati",
+            .Email = "anita.hidayati@pnj.ac.id",
+            .PasswordHash = "dosen123",
+            .ProdiId = 1,
+            .Prodi = "Teknik Informatika",
+            .Nidn = "0014088202",
+            .GelarDepan = "",
+            .GelarBelakang = "S.Kom., M.Kom."
+        })
+        inMemoryAccounts.Add(New UserAccountModel With {
+            .Id = 6,
+            .Role = "dosen",
+            .Nama = "Asep Taufik Muharram",
+            .Email = "asep.taufik@pnj.ac.id",
+            .PasswordHash = "dosen123",
+            .ProdiId = 1,
+            .Prodi = "Teknik Informatika",
+            .Nidn = "0022037901",
+            .GelarDepan = "",
+            .GelarBelakang = "S.T., M.Kom."
+        })
         inMemoryAccounts.Add(New UserAccountModel With {
             .Id = 2,
             .Role = "dosen",
@@ -101,37 +147,13 @@ Public Module AkunRepository
             .GelarBelakang = "S.Kom., M.T."
         })
         inMemoryAccounts.Add(New UserAccountModel With {
-            .Id = 4,
-            .Role = "dosen",
-            .Nama = "Anita Hidayati",
-            .Email = "anita.hidayati@pnj.ac.id",
-            .PasswordHash = "dosen123",
-            .ProdiId = 2,
-            .Prodi = "Teknik Multimedia dan Jaringan",
-            .Nidn = "0014088202",
-            .GelarDepan = "",
-            .GelarBelakang = "S.Kom., M.Kom."
-        })
-        inMemoryAccounts.Add(New UserAccountModel With {
-            .Id = 6,
-            .Role = "dosen",
-            .Nama = "Asep Taufik Muharram",
-            .Email = "asep.taufik@pnj.ac.id",
-            .PasswordHash = "dosen123",
-            .ProdiId = 3,
-            .Prodi = "Teknik Multimedia Digital",
-            .Nidn = "0022037901",
-            .GelarDepan = "",
-            .GelarBelakang = "S.T., M.Kom."
-        })
-        inMemoryAccounts.Add(New UserAccountModel With {
             .Id = 7,
             .Role = "dosen",
             .Nama = "Chairul Fikri",
             .Email = "chairul.fikri@pnj.ac.id",
             .PasswordHash = "dosen123",
-            .ProdiId = 4,
-            .Prodi = "Rekayasa Keamanan Siber",
+            .ProdiId = 1,
+            .Prodi = "Teknik Informatika",
             .Nidn = "0018098503",
             .GelarDepan = "",
             .GelarBelakang = "S.T., M.Sc."
@@ -148,6 +170,54 @@ Public Module AkunRepository
             .GelarDepan = "",
             .GelarBelakang = "S.Kom., M.Si."
         })
+        inMemoryAccounts.Add(New UserAccountModel With {
+            .Id = 13,
+            .Role = "dosen",
+            .Nama = "Fajar Septian",
+            .Email = "fajar.septian@pnj.ac.id",
+            .PasswordHash = "dosen123",
+            .ProdiId = 1,
+            .Prodi = "Teknik Informatika",
+            .Nidn = "-",
+            .GelarDepan = "",
+            .GelarBelakang = ""
+        })
+        inMemoryAccounts.Add(New UserAccountModel With {
+            .Id = 14,
+            .Role = "dosen",
+            .Nama = "Iwan Sonjaya",
+            .Email = "iwan.sonjaya@pnj.ac.id",
+            .PasswordHash = "dosen123",
+            .ProdiId = 1,
+            .Prodi = "Teknik Informatika",
+            .Nidn = "-",
+            .GelarDepan = "",
+            .GelarBelakang = ""
+        })
+        inMemoryAccounts.Add(New UserAccountModel With {
+            .Id = 15,
+            .Role = "dosen",
+            .Nama = "Risna Sari",
+            .Email = "risna.sari@pnj.ac.id",
+            .PasswordHash = "dosen123",
+            .ProdiId = 1,
+            .Prodi = "Teknik Informatika",
+            .Nidn = "-",
+            .GelarDepan = "",
+            .GelarBelakang = ""
+        })
+        inMemoryAccounts.Add(New UserAccountModel With {
+            .Id = 16,
+            .Role = "dosen",
+            .Nama = "Rizki Elisa Nalawati",
+            .Email = "rizki.elisa@pnj.ac.id",
+            .PasswordHash = "dosen123",
+            .ProdiId = 1,
+            .Prodi = "Teknik Informatika",
+            .Nidn = "-",
+            .GelarDepan = "",
+            .GelarBelakang = ""
+        })
 
         ' Mahasiswa
         inMemoryAccounts.Add(New UserAccountModel With {
@@ -160,6 +230,7 @@ Public Module AkunRepository
             .Prodi = "Teknik Informatika",
             .Nim = "2207421035",
             .Angkatan = 2022,
+            .Kelas = "TI-3C",
             .StatusEdom = "Selesai"
         })
         inMemoryAccounts.Add(New UserAccountModel With {
@@ -172,6 +243,7 @@ Public Module AkunRepository
             .Prodi = "Teknik Multimedia dan Jaringan",
             .Nim = "2207421001",
             .Angkatan = 2022,
+            .Kelas = "TMJ-3A",
             .StatusEdom = "Selesai"
         })
         inMemoryAccounts.Add(New UserAccountModel With {
@@ -184,6 +256,7 @@ Public Module AkunRepository
             .Prodi = "Teknik Multimedia Digital",
             .Nim = "2207421002",
             .Angkatan = 2022,
+            .Kelas = "TMD-3A",
             .StatusEdom = "Belum Lengkap"
         })
         inMemoryAccounts.Add(New UserAccountModel With {
@@ -196,6 +269,7 @@ Public Module AkunRepository
             .Prodi = "Rekayasa Keamanan Siber",
             .Nim = "2207421003",
             .Angkatan = 2022,
+            .Kelas = "RKS-3A",
             .StatusEdom = "Selesai"
         })
         inMemoryAccounts.Add(New UserAccountModel With {
@@ -208,6 +282,7 @@ Public Module AkunRepository
             .Prodi = "Teknik Informatika",
             .Nim = "2207421004",
             .Angkatan = 2022,
+            .Kelas = "TI-3C",
             .StatusEdom = "Selesai"
         })
 
@@ -225,7 +300,7 @@ Public Module AkunRepository
                 "SELECT u.*, " &
                 "       COALESCE(sp.name, 'Umum') AS prodi_name, " &
                 "       dp.nidn, dp.gelar_depan, dp.gelar_belakang, " &
-                "       mp.nim, mp.angkatan " &
+                "       mp.nim, mp.angkatan, mp.kelas " &
                 "FROM users u " &
                 "LEFT JOIN study_programs sp ON u.study_program_id = sp.id " &
                 "LEFT JOIN dosen_profiles dp ON u.id = dp.user_id " &
@@ -242,6 +317,11 @@ Public Module AkunRepository
                         isDel = (Convert.ToInt32(r("is_deleted")) = 1)
                     End If
 
+                    Dim kelasVal As String = ""
+                    If dt.Columns.Contains("kelas") AndAlso Not IsDBNull(r("kelas")) Then
+                        kelasVal = r("kelas").ToString().Trim()
+                    End If
+
                     Dim item As New UserAccountModel With {
                         .Id = Convert.ToInt64(r("id")),
                         .Role = r("role").ToString().Trim().ToLower(),
@@ -255,6 +335,7 @@ Public Module AkunRepository
                         .GelarBelakang = If(IsDBNull(r("gelar_belakang")), "", r("gelar_belakang").ToString().Trim()),
                         .Nim = If(IsDBNull(r("nim")), "", r("nim").ToString().Trim()),
                         .Angkatan = If(IsDBNull(r("angkatan")), 2022, Convert.ToInt32(r("angkatan"))),
+                        .Kelas = kelasVal,
                         .StatusEdom = "Selesai",
                         .IsDeleted = isDel
                     }
@@ -269,74 +350,110 @@ Public Module AkunRepository
         Return inMemoryAccounts.Where(Function(a) a.Role.ToLower() <> "admin").ToList()
     End Function
 
+    Private Function IsEmailAlreadyUsed(email As String, excludeUserId As Long, dbOnline As Boolean) As Boolean
+        Dim normalizedEmail = email.Trim()
+        If dbOnline Then
+            Dim p As New Dictionary(Of String, Object) From {
+                {"email", normalizedEmail},
+                {"excludeId", excludeUserId}
+            }
+            Dim cntObj = ModKoneksi.ExecuteScalar(
+                "SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(@email) AND id <> @excludeId", p)
+            Return cntObj IsNot Nothing AndAlso Not IsDBNull(cntObj) AndAlso Convert.ToInt32(cntObj) > 0
+        End If
+
+        For Each a In inMemoryAccounts
+            If a.Id <> excludeUserId AndAlso a.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase) Then
+                Return True
+            End If
+        Next
+        Return False
+    End Function
+
     ''' <summary>
     ''' Menambahkan akun baru (Mahasiswa atau Dosen) ke database dan in-memory.
     ''' </summary>
     Public Function CreateAccount(acc As UserAccountModel, ByRef errorMsg As String) As Boolean
         EnsureInitialized()
 
-        ' Validasi Email Duplikat
-        Dim all = GetAllAccounts()
-        If all.Any(Function(a) a.Email.Equals(acc.Email.Trim(), StringComparison.OrdinalIgnoreCase)) Then
+        Dim connErr As String = ""
+        Dim dbOnline As Boolean = ModKoneksi.TestConnection(connErr)
+
+        If IsEmailAlreadyUsed(acc.Email, 0, dbOnline) Then
             errorMsg = "Email '" & acc.Email & "' sudah digunakan oleh akun lain."
             Return False
         End If
 
-        ' Generate ID baru
-        Dim newId As Long = 1
-        Try
-            Dim maxObj = ModKoneksi.ExecuteScalar("SELECT COALESCE(MAX(id), 0) + 1 FROM users")
-            If maxObj IsNot Nothing AndAlso Not IsDBNull(maxObj) Then
-                newId = Convert.ToInt64(maxObj)
-            End If
-        Catch
-            If inMemoryAccounts.Count > 0 Then
-                newId = inMemoryAccounts.Max(Function(a) a.Id) + 1
-            Else
-                newId = 12
-            End If
-        End Try
-        acc.Id = newId
+        acc.PasswordHash = ModKoneksi.HashSHA256(acc.PasswordHash.Trim())
+        acc.Kelas = If(acc.Kelas, "").Trim().ToUpper()
 
-        ' Simpan ke Database
-        Try
-            Dim pUser As New Dictionary(Of String, Object) From {
-                {"id", acc.Id},
-                {"prodi_id", acc.ProdiId},
-                {"name", acc.Nama},
-                {"email", acc.Email},
-                {"password", acc.PasswordHash},
-                {"role", acc.Role.ToLower()}
-            }
-            Dim sqlUser = "INSERT INTO users (id, study_program_id, name, email, password_hash, role) " &
-                          "VALUES (@id, @prodi_id, @name, @email, @password, @role)"
-            ModKoneksi.ExecuteNonQuery(sqlUser, pUser)
+        If dbOnline Then
+            Try
+                Using conn As DbConnection = ModKoneksi.OpenConnection()
+                    Using tx As DbTransaction = conn.BeginTransaction()
+                        Try
+                            Dim pUser As New Dictionary(Of String, Object) From {
+                                {"prodi_id", acc.ProdiId},
+                                {"name", acc.Nama},
+                                {"email", acc.Email},
+                                {"password", acc.PasswordHash},
+                                {"role", acc.Role.ToLower()}
+                            }
+                            Dim sqlUser = "INSERT INTO users (study_program_id, name, email, password_hash, role) " &
+                                          "VALUES (@prodi_id, @name, @email, @password, @role)"
+                            Using cmdUser As DbCommand = ModKoneksi.CreateCommand(sqlUser, conn, pUser)
+                                cmdUser.Transaction = tx
+                                cmdUser.ExecuteNonQuery()
+                            End Using
 
-            If acc.Role.ToLower() = "dosen" Then
-                Dim pDosen As New Dictionary(Of String, Object) From {
-                    {"user_id", acc.Id},
-                    {"nidn", acc.Nidn},
-                    {"gelar_depan", acc.GelarDepan},
-                    {"gelar_belakang", acc.GelarBelakang}
-                }
-                Dim sqlDosen = "INSERT INTO dosen_profiles (user_id, nidn, gelar_depan, gelar_belakang) " &
-                               "VALUES (@user_id, @nidn, @gelar_depan, @gelar_belakang)"
-                ModKoneksi.ExecuteNonQuery(sqlDosen, pDosen)
-            ElseIf acc.Role.ToLower() = "mahasiswa" Then
-                Dim pMhs As New Dictionary(Of String, Object) From {
-                    {"user_id", acc.Id},
-                    {"nim", acc.Nim},
-                    {"angkatan", acc.Angkatan}
-                }
-                Dim sqlMhs = "INSERT INTO mahasiswa_profiles (user_id, nim, angkatan) " &
-                             "VALUES (@user_id, @nim, @angkatan)"
-                ModKoneksi.ExecuteNonQuery(sqlMhs, pMhs)
-            End If
-        Catch ex As Exception
-            ' Abaikan error DB jika offline, data tetap tersimpan di in-memory
-        End Try
+                            Using cmdId As DbCommand = ModKoneksi.CreateCommand("SELECT LAST_INSERT_ID()", conn)
+                                cmdId.Transaction = tx
+                                acc.Id = Convert.ToInt64(cmdId.ExecuteScalar())
+                            End Using
 
-        ' Simpan ke in-memory
+                            If acc.Role.ToLower() = "dosen" Then
+                                Dim pDosen As New Dictionary(Of String, Object) From {
+                                    {"user_id", acc.Id},
+                                    {"nidn", acc.Nidn},
+                                    {"gelar_depan", acc.GelarDepan},
+                                    {"gelar_belakang", acc.GelarBelakang}
+                                }
+                                Dim sqlDosen = "INSERT INTO dosen_profiles (user_id, nidn, gelar_depan, gelar_belakang) " &
+                                               "VALUES (@user_id, @nidn, @gelar_depan, @gelar_belakang)"
+                                Using cmdDosen As DbCommand = ModKoneksi.CreateCommand(sqlDosen, conn, pDosen)
+                                    cmdDosen.Transaction = tx
+                                    cmdDosen.ExecuteNonQuery()
+                                End Using
+                            ElseIf acc.Role.ToLower() = "mahasiswa" Then
+                                Dim pMhs As New Dictionary(Of String, Object) From {
+                                    {"user_id", acc.Id},
+                                    {"nim", acc.Nim},
+                                    {"angkatan", acc.Angkatan},
+                                    {"kelas", acc.Kelas}
+                                }
+                                Dim sqlMhs = "INSERT INTO mahasiswa_profiles (user_id, nim, angkatan, kelas) " &
+                                             "VALUES (@user_id, @nim, @angkatan, @kelas)"
+                                Using cmdMhs As DbCommand = ModKoneksi.CreateCommand(sqlMhs, conn, pMhs)
+                                    cmdMhs.Transaction = tx
+                                    cmdMhs.ExecuteNonQuery()
+                                End Using
+                            End If
+
+                            tx.Commit()
+                        Catch
+                            tx.Rollback()
+                            Throw
+                        End Try
+                    End Using
+                End Using
+            Catch ex As Exception
+                errorMsg = "Gagal menyimpan akun ke database: " & ex.Message
+                Return False
+            End Try
+        Else
+            acc.Id = If(inMemoryAccounts.Count > 0, inMemoryAccounts.Max(Function(a) a.Id) + 1, 17)
+        End If
+
         inMemoryAccounts.Add(acc)
         errorMsg = ""
         Return True
@@ -348,63 +465,86 @@ Public Module AkunRepository
     Public Function UpdateAccount(acc As UserAccountModel, newPassword As String, ByRef errorMsg As String) As Boolean
         EnsureInitialized()
 
-        ' Validasi Email Duplikat
-        Dim all = GetAllAccounts()
-        If all.Any(Function(a) a.Id <> acc.Id AndAlso a.Email.Equals(acc.Email.Trim(), StringComparison.OrdinalIgnoreCase)) Then
+        Dim connErr As String = ""
+        Dim dbOnline As Boolean = ModKoneksi.TestConnection(connErr)
+
+        If IsEmailAlreadyUsed(acc.Email, acc.Id, dbOnline) Then
             errorMsg = "Email '" & acc.Email & "' sudah digunakan oleh akun lain."
             Return False
         End If
 
         Dim updatePassword As Boolean = Not String.IsNullOrWhiteSpace(newPassword)
         If updatePassword Then
-            acc.PasswordHash = newPassword.Trim()
+            acc.PasswordHash = ModKoneksi.HashSHA256(newPassword.Trim())
+        End If
+        acc.Kelas = If(acc.Kelas, "").Trim().ToUpper()
+
+        If dbOnline Then
+            Try
+                Using conn As DbConnection = ModKoneksi.OpenConnection()
+                    Using tx As DbTransaction = conn.BeginTransaction()
+                        Try
+                            Dim pUser As New Dictionary(Of String, Object) From {
+                                {"id", acc.Id},
+                                {"name", acc.Nama},
+                                {"email", acc.Email},
+                                {"prodi_id", acc.ProdiId}
+                            }
+                            Dim sqlUser As String
+                            If updatePassword Then
+                                pUser.Add("password", acc.PasswordHash)
+                                sqlUser = "UPDATE users SET name = @name, email = @email, study_program_id = @prodi_id, password_hash = @password WHERE id = @id"
+                            Else
+                                sqlUser = "UPDATE users SET name = @name, email = @email, study_program_id = @prodi_id WHERE id = @id"
+                            End If
+                            Using cmdUser As DbCommand = ModKoneksi.CreateCommand(sqlUser, conn, pUser)
+                                cmdUser.Transaction = tx
+                                cmdUser.ExecuteNonQuery()
+                            End Using
+
+                            If acc.Role.ToLower() = "dosen" Then
+                                Dim pDosen As New Dictionary(Of String, Object) From {
+                                    {"user_id", acc.Id},
+                                    {"nidn", acc.Nidn},
+                                    {"gelar_depan", acc.GelarDepan},
+                                    {"gelar_belakang", acc.GelarBelakang}
+                                }
+                                Dim sqlDosen = "INSERT INTO dosen_profiles (user_id, nidn, gelar_depan, gelar_belakang) " &
+                                               "VALUES (@user_id, @nidn, @gelar_depan, @gelar_belakang) " &
+                                               "ON DUPLICATE KEY UPDATE nidn = @nidn, gelar_depan = @gelar_depan, gelar_belakang = @gelar_belakang"
+                                Using cmdDosen As DbCommand = ModKoneksi.CreateCommand(sqlDosen, conn, pDosen)
+                                    cmdDosen.Transaction = tx
+                                    cmdDosen.ExecuteNonQuery()
+                                End Using
+                            ElseIf acc.Role.ToLower() = "mahasiswa" Then
+                                Dim pMhs As New Dictionary(Of String, Object) From {
+                                    {"user_id", acc.Id},
+                                    {"nim", acc.Nim},
+                                    {"angkatan", acc.Angkatan},
+                                    {"kelas", acc.Kelas}
+                                }
+                                Dim sqlMhs = "INSERT INTO mahasiswa_profiles (user_id, nim, angkatan, kelas) " &
+                                             "VALUES (@user_id, @nim, @angkatan, @kelas) " &
+                                             "ON DUPLICATE KEY UPDATE nim = @nim, angkatan = @angkatan, kelas = @kelas"
+                                Using cmdMhs As DbCommand = ModKoneksi.CreateCommand(sqlMhs, conn, pMhs)
+                                    cmdMhs.Transaction = tx
+                                    cmdMhs.ExecuteNonQuery()
+                                End Using
+                            End If
+
+                            tx.Commit()
+                        Catch
+                            tx.Rollback()
+                            Throw
+                        End Try
+                    End Using
+                End Using
+            Catch ex As Exception
+                errorMsg = "Gagal memperbarui akun di database: " & ex.Message
+                Return False
+            End Try
         End If
 
-        ' Update Database
-        Try
-            Dim pUser As New Dictionary(Of String, Object) From {
-                {"id", acc.Id},
-                {"name", acc.Nama},
-                {"email", acc.Email},
-                {"prodi_id", acc.ProdiId}
-            }
-            Dim sqlUser As String
-            If updatePassword Then
-                pUser.Add("password", acc.PasswordHash)
-                sqlUser = "UPDATE users SET name = @name, email = @email, study_program_id = @prodi_id, password_hash = @password WHERE id = @id"
-            Else
-                sqlUser = "UPDATE users SET name = @name, email = @email, study_program_id = @prodi_id WHERE id = @id"
-            End If
-            ModKoneksi.ExecuteNonQuery(sqlUser, pUser)
-
-            If acc.Role.ToLower() = "dosen" Then
-                Dim pDosen As New Dictionary(Of String, Object) From {
-                    {"user_id", acc.Id},
-                    {"nidn", acc.Nidn},
-                    {"gelar_depan", acc.GelarDepan},
-                    {"gelar_belakang", acc.GelarBelakang}
-                }
-                ' Upsert dosen_profiles
-                Dim sqlDosen = "INSERT INTO dosen_profiles (user_id, nidn, gelar_depan, gelar_belakang) " &
-                               "VALUES (@user_id, @nidn, @gelar_depan, @gelar_belakang) " &
-                               "ON DUPLICATE KEY UPDATE nidn = @nidn, gelar_depan = @gelar_depan, gelar_belakang = @gelar_belakang"
-                ModKoneksi.ExecuteNonQuery(sqlDosen, pDosen)
-            ElseIf acc.Role.ToLower() = "mahasiswa" Then
-                Dim pMhs As New Dictionary(Of String, Object) From {
-                    {"user_id", acc.Id},
-                    {"nim", acc.Nim},
-                    {"angkatan", acc.Angkatan}
-                }
-                ' Upsert mahasiswa_profiles
-                Dim sqlMhs = "INSERT INTO mahasiswa_profiles (user_id, nim, angkatan) " &
-                             "VALUES (@user_id, @nim, @angkatan) " &
-                             "ON DUPLICATE KEY UPDATE nim = @nim, angkatan = @angkatan"
-                ModKoneksi.ExecuteNonQuery(sqlMhs, pMhs)
-            End If
-        Catch ex As Exception
-        End Try
-
-        ' Update in-memory
         Dim existing = inMemoryAccounts.FirstOrDefault(Function(a) a.Id = acc.Id)
         If existing IsNot Nothing Then
             existing.Nama = acc.Nama
@@ -417,6 +557,7 @@ Public Module AkunRepository
             existing.GelarBelakang = acc.GelarBelakang
             existing.Nim = acc.Nim
             existing.Angkatan = acc.Angkatan
+            existing.Kelas = acc.Kelas
         End If
 
         errorMsg = ""
@@ -478,7 +619,7 @@ Public Module AkunRepository
     Public Function AuthenticateOffline(emailOrUser As String, password As String) As UserAccountModel
         EnsureInitialized()
         Dim trimmedEmail = emailOrUser.Trim()
-        Dim found = inMemoryAccounts.FirstOrDefault(Function(a) (a.Email.Equals(trimmedEmail, StringComparison.OrdinalIgnoreCase) OrElse a.Nama.Equals(trimmedEmail, StringComparison.OrdinalIgnoreCase)) AndAlso a.PasswordHash = password)
+        Dim found = inMemoryAccounts.FirstOrDefault(Function(a) (a.Email.Equals(trimmedEmail, StringComparison.OrdinalIgnoreCase) OrElse a.Nama.Equals(trimmedEmail, StringComparison.OrdinalIgnoreCase)) AndAlso ModKoneksi.VerifyPassword(password, a.PasswordHash))
         Return found
     End Function
 

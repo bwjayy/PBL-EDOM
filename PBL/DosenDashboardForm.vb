@@ -24,6 +24,9 @@ Public Class DosenDashboardForm
     Private ReadOnly colorBlue As Color = Color.FromArgb(37, 99, 235)
     Private ReadOnly colorBlueBg As Color = Color.FromArgb(239, 246, 255)
 
+    Private cboSemester As ComboBox
+    Private isInitializing As Boolean = True
+
     Private Async Sub DosenDashboardForm_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         If UserSession.IsLoggedIn Then
             lblSidebarUserName.Text = UserSession.GetNamaLengkapGelar()
@@ -31,9 +34,34 @@ Public Class DosenDashboardForm
             lblBadgeProdi.Text = "Homebase: " & If(String.IsNullOrWhiteSpace(UserSession.NamaProdi), "Teknik Informatika", UserSession.NamaProdi) & " (" & UserSession.ProdiCode & ")"
         End If
 
+        SetupSemesterFilter()
         ApplyControlRegions()
         SetupDataGridView()
         AturLayoutResponsif()
+        isInitializing = False
+        Await LoadDataMatkulDosenAsync()
+    End Sub
+
+    Private Sub SetupSemesterFilter()
+        cboSemester = New ComboBox With {
+            .DropDownStyle = ComboBoxStyle.DropDownList,
+            .FlatStyle = FlatStyle.Flat,
+            .Font = New Font("Segoe UI", 8.75!),
+            .ForeColor = colorDark,
+            .BackColor = Color.FromArgb(248, 250, 252),
+            .Size = New Size(176, 28),
+            .Cursor = Cursors.Hand,
+            .AccessibleName = "Pilih semester rekap evaluasi"
+        }
+        cboSemester.Items.AddRange(EdomEvaluationRepository.SemesterOptions)
+        If cboSemester.Items.Count > 0 Then cboSemester.SelectedIndex = 0
+        AddHandler cboSemester.SelectedIndexChanged, AddressOf cboSemester_SelectedIndexChanged
+        pnlTableCard.Controls.Add(cboSemester)
+        cboSemester.BringToFront()
+    End Sub
+
+    Private Async Sub cboSemester_SelectedIndexChanged(sender As Object, e As EventArgs)
+        If isInitializing Then Return
         Await LoadDataMatkulDosenAsync()
     End Sub
 
@@ -110,8 +138,9 @@ Public Class DosenDashboardForm
         lblTableSub.Text = "Memuat hasil agregasi evaluasi mahasiswa per kelas..."
 
         Try
-            Dim courses = EdomEvaluationRepository.GetDosenEvaluations(UserSession.UserId)
-            Dim overall = EdomEvaluationRepository.GetDosenOverallSummary(UserSession.UserId)
+            Dim semester As String = If(cboSemester IsNot Nothing AndAlso cboSemester.SelectedItem IsNot Nothing, cboSemester.SelectedItem.ToString(), "2026/2027 Ganjil")
+            Dim courses = EdomEvaluationRepository.GetDosenEvaluations(UserSession.UserId, semester)
+            Dim overall = EdomEvaluationRepository.GetDosenOverallSummary(UserSession.UserId, semester)
             Dim evaluatedCourses As Integer = 0
             Dim no As Integer = 1
 
@@ -174,8 +203,8 @@ Public Class DosenDashboardForm
             lblKpi3Value.Text = overall.RespondenCount.ToString() & " Evaluasi"
             lblKpi3Sub.Text = evaluatedCourses.ToString() & " dari " & courses.Count.ToString() & " mata kuliah terisi"
             lblTableSub.Text = If(courses.Count = 0,
-                "Belum ada mata kuliah yang ditugaskan pada semester aktif.",
-                "Hasil agregasi evaluasi mahasiswa per kelas semester aktif (Fuzzy Mamdani)")
+                "Belum ada mata kuliah yang ditugaskan pada semester " & semester & ".",
+                "Hasil agregasi evaluasi mahasiswa per kelas semester " & semester & " (Fuzzy Mamdani)")
 
             Dim minHeight As Integer = dgvMatkul.ColumnHeadersHeight + 54
             dgvMatkul.Height = Math.Max(minHeight, dgvMatkul.ColumnHeadersHeight + (dgvMatkul.Rows.Count * dgvMatkul.RowTemplate.Height) + 4)
@@ -344,6 +373,9 @@ Public Class DosenDashboardForm
 
         pnlTableCard.Width = w
         dgvMatkul.Width = w - 40
+        If cboSemester IsNot Nothing Then
+            cboSemester.Location = New Point(pnlTableCard.Width - cboSemester.Width - 20, 22)
+        End If
     End Sub
 
     Private Sub btnLogout_Click(sender As Object, e As EventArgs) Handles btnLogout.Click

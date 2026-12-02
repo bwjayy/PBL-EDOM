@@ -357,12 +357,16 @@ Public Class AdminDashboardForm
 
         dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colNo", .HeaderText = "NO", .Width = 45, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
         dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colNidn", .HeaderText = "NIDN", .Width = 105, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
-        dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colNama", .HeaderText = "NAMA LENGKAP & GELAR", .AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .FillWeight = 36.0!})
+        dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colNama", .HeaderText = "NAMA LENGKAP & GELAR", .AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .FillWeight = 34.0!})
         dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colProdi", .HeaderText = "PROGRAM STUDI", .Width = 150})
-        dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colEmail", .HeaderText = "EMAIL KAMPUS", .AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .FillWeight = 34.0!})
-        dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colStatus", .HeaderText = "STATUS", .Width = 90, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
+        dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colMatkul", .HeaderText = "MATKUL & KELAS", .Width = 128, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
+        dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colEmail", .HeaderText = "EMAIL KAMPUS", .AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .FillWeight = 30.0!})
+        dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colStatus", .HeaderText = "STATUS", .Width = 85, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
+
+        RefreshTotalKelasKpi()
 
         Try
+            Dim offeringSummary = EdomEvaluationRepository.GetOfferingSummaryByDosen()
             Dim sql As String =
                 "SELECT u.id, u.name, dp.nidn, dp.gelar_depan, dp.gelar_belakang, u.email, " &
                 "       COALESCE(sp.name, 'Umum') AS prodi_name " &
@@ -376,6 +380,7 @@ Public Class AdminDashboardForm
             If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
                 Dim no As Integer = 1
                 For Each r As DataRow In dt.Rows
+                    Dim dosenId As Long = Convert.ToInt64(r("id"))
                     Dim gelarD As String = If(IsDBNull(r("gelar_depan")), "", r("gelar_depan").ToString().Trim())
                     Dim gelarB As String = If(IsDBNull(r("gelar_belakang")), "", r("gelar_belakang").ToString().Trim())
                     Dim namaLengkap As String = r("name").ToString()
@@ -385,7 +390,8 @@ Public Class AdminDashboardForm
                     Dim nidn As String = If(IsDBNull(r("nidn")), "-", r("nidn").ToString())
                     Dim email As String = r("email").ToString()
                     Dim prodi As String = r("prodi_name").ToString()
-                    dgvAdminData.Rows.Add(no, nidn, namaLengkap, prodi, email, "Aktif")
+                    Dim matkulSummary As String = If(offeringSummary.ContainsKey(dosenId), offeringSummary(dosenId), "Belum diatur")
+                    dgvAdminData.Rows.Add(no, nidn, namaLengkap, prodi, matkulSummary, email, "Aktif")
                     no += 1
                 Next
                 lblKpi1Value.Text = dt.Rows.Count.ToString() & " Dosen"
@@ -397,17 +403,33 @@ Public Class AdminDashboardForm
 
         ' Fallback mock data jika database belum terkoneksi
         Dim mockDosen = {
-            New Object() {1, "0012057801", "Dr. Bambang Warsuta, S.Kom., M.T.", "Teknik Informatika", "bambang.warsuta@pnj.ac.id", "Aktif"},
-            New Object() {2, "0014088202", "Anita Hidayati, S.Kom., M.Kom.", "Teknik Multimedia dan Jaringan", "anita.hidayati@pnj.ac.id", "Aktif"},
-            New Object() {3, "0022037901", "Asep Taufik Muharram, S.T., M.Kom.", "Teknik Multimedia Digital", "asep.taufik@pnj.ac.id", "Aktif"},
-            New Object() {4, "0018098503", "Chairul Fikri, S.T., M.Sc.", "Rekayasa Keamanan Siber", "chairul.fikri@pnj.ac.id", "Aktif"},
-            New Object() {5, "0025118704", "Defiana Arnaldy, S.Kom., M.Si.", "Teknik Informatika", "defiana.arnaldy@pnj.ac.id", "Aktif"}
+            New Object() {1, "-", "Anggi Mardiyono", "Teknik Informatika", "1 MK (1 Kelas)", "anggi.mardiyono@pnj.ac.id", "Aktif"},
+            New Object() {2, "0014088202", "Anita Hidayati, S.Kom., M.Kom.", "Teknik Informatika", "1 MK (1 Kelas)", "anita.hidayati@pnj.ac.id", "Aktif"},
+            New Object() {3, "0022037901", "Asep Taufik Muharram, S.T., M.Kom.", "Teknik Informatika", "1 MK (1 Kelas)", "asep.taufik@pnj.ac.id", "Aktif"},
+            New Object() {4, "0012057801", "Dr. Bambang Warsuta, S.Kom., M.T.", "Teknik Informatika", "1 MK (1 Kelas)", "bambang.warsuta@pnj.ac.id", "Aktif"},
+            New Object() {5, "0018098503", "Chairul Fikri, S.T., M.Sc.", "Teknik Informatika", "1 MK (1 Kelas)", "chairul.fikri@pnj.ac.id", "Aktif"},
+            New Object() {6, "0025118704", "Defiana Arnaldy, S.Kom., M.Si.", "Teknik Informatika", "1 MK (1 Kelas)", "defiana.arnaldy@pnj.ac.id", "Aktif"},
+            New Object() {7, "-", "Fajar Septian", "Teknik Informatika", "1 MK (1 Kelas)", "fajar.septian@pnj.ac.id", "Aktif"},
+            New Object() {8, "-", "Iwan Sonjaya", "Teknik Informatika", "1 MK (1 Kelas)", "iwan.sonjaya@pnj.ac.id", "Aktif"},
+            New Object() {9, "-", "Risna Sari", "Teknik Informatika", "1 MK (1 Kelas)", "risna.sari@pnj.ac.id", "Aktif"},
+            New Object() {10, "-", "Rizki Elisa Nalawati", "Teknik Informatika", "1 MK (1 Kelas)", "rizki.elisa@pnj.ac.id", "Aktif"}
         }
         For Each r In mockDosen
             dgvAdminData.Rows.Add(r)
         Next
         lblKpi1Value.Text = mockDosen.Length.ToString() & " Dosen"
         FilterData()
+    End Sub
+
+    Private Sub RefreshTotalKelasKpi()
+        Try
+            Dim totalKelas = EdomEvaluationRepository.GetTotalOfferingsCount()
+            lblKpi3Value.Text = totalKelas.ToString() & " Kelas Aktif"
+            lblKpi3Sub.Text = "Semester 2026/2027 Ganjil"
+        Catch
+            lblKpi3Value.Text = "- Kelas Aktif"
+            lblKpi3Sub.Text = "Menunggu koneksi database"
+        End Try
     End Sub
 
     Private Sub LoadDataMahasiswa()

@@ -26,14 +26,15 @@ Public Class Form1
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         If UserSession.IsLoggedIn Then
             lblSidebarUserName.Text = UserSession.Nama
-            lblSidebarUserRole.Text = "Mahasiswa • " & If(String.IsNullOrWhiteSpace(UserSession.ProdiCode), "TI", UserSession.ProdiCode)
+            Dim kelasOrProdi = If(String.IsNullOrWhiteSpace(UserSession.Kelas), If(String.IsNullOrWhiteSpace(UserSession.ProdiCode), "TI", UserSession.ProdiCode), UserSession.Kelas)
+            lblSidebarUserRole.Text = "Mahasiswa • " & kelasOrProdi
             lblBreadcrumbTitle.Text = "Selamat datang kembali, " & UserSession.Nama
             lblAlertText.Text = "Pengisian EDOM bersifat wajib bagi seluruh mahasiswa Program Studi " &
                                 If(String.IsNullOrWhiteSpace(UserSession.NamaProdi), "Teknik Informatika", UserSession.NamaProdi) &
                                 " sebagai syarat percetakan Kartu Hasil Studi (KHS)."
         End If
 
-        cboTahunAkademik.Items.AddRange(New Object() {"2026/2027 Ganjil", "2025/2026 Genap", "2025/2026 Ganjil"})
+        cboTahunAkademik.Items.AddRange(EdomEvaluationRepository.SemesterOptions)
         cboTahunAkademik.SelectedIndex = 0
 
         SetupDataGridView()
@@ -114,6 +115,11 @@ Public Class Form1
         UpdateCountdownBadgeRegion()
     End Sub
 
+    Private Sub btnNavDashboard_Click(sender As Object, e As EventArgs) Handles btnNavDashboard.Click
+        LoadMahasiswaCourses()
+        RefreshEdomLockStatus()
+    End Sub
+
     Private Sub cboTahunAkademik_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboTahunAkademik.SelectedIndexChanged
         If isInitializing Then Return
         LoadMahasiswaCourses()
@@ -122,9 +128,10 @@ Public Class Form1
     Private Sub LoadMahasiswaCourses()
         dgvEdom.Rows.Clear()
         Dim semester As String = If(cboTahunAkademik.SelectedItem IsNot Nothing, cboTahunAkademik.SelectedItem.ToString(), "2026/2027 Ganjil")
+        If lblTablePeriode IsNot Nothing Then lblTablePeriode.Text = "Semester " & semester
 
         Try
-            Dim offerings = EdomEvaluationRepository.GetOfferingsForMahasiswa(UserSession.UserId, UserSession.StudyProgramId, semester)
+            Dim offerings = EdomEvaluationRepository.GetOfferingsForMahasiswa(UserSession.UserId, UserSession.StudyProgramId, semester, UserSession.Kelas)
             Dim no As Integer = 1
             For Each item In offerings
                 Dim statusText As String = If(item.SudahTerisi, "• Sudah Terisi", "• Belum Terisi")
@@ -139,7 +146,8 @@ Public Class Form1
 
             If offerings.Count = 0 Then
                 dgvEdom.Visible = False
-                lblTableEmpty.Text = "Belum ada mata kuliah terdaftar untuk semester " & semester & ". Pilih semester aktif di kanan atas."
+                Dim kelasLabel = If(String.IsNullOrWhiteSpace(UserSession.Kelas), UserSession.NamaProdi, "kelas " & UserSession.Kelas)
+                lblTableEmpty.Text = "Belum ada mata kuliah terdaftar untuk " & kelasLabel & " pada semester " & semester & ". Pilih semester lain di kanan atas."
                 lblTableEmpty.Visible = True
                 pnlTableCard.Height = lblTableEmpty.Bottom + 24
             Else

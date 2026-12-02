@@ -22,7 +22,7 @@ CREATE TABLE study_programs (
 
 -- Tabel Akun Pengguna (Users)
 CREATE TABLE users (
-    id BIGINT PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     study_program_id INT NULL,
     name VARCHAR(150) NOT NULL,
     email VARCHAR(100) NOT NULL UNIQUE,
@@ -46,6 +46,7 @@ CREATE TABLE mahasiswa_profiles (
     user_id BIGINT PRIMARY KEY,
     nim VARCHAR(20) NOT NULL,
     angkatan INT NOT NULL,
+    kelas VARCHAR(20) NOT NULL DEFAULT '',
     CONSTRAINT fk_mahasiswa_profiles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -68,7 +69,7 @@ CREATE TABLE IF NOT EXISTS edom_questions (
 
 -- Tabel Mata Kuliah & Dosen Pengampu per Prodi/Semester
 CREATE TABLE IF NOT EXISTS course_offerings (
-    id INT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     study_program_id INT NOT NULL,
     dosen_id BIGINT NOT NULL,
     kode_mk VARCHAR(20) NOT NULL,
@@ -101,37 +102,55 @@ INSERT INTO study_programs (id, code, name) VALUES
 (3, 'TMD', 'Teknik Multimedia Digital'),
 (4, 'RKS', 'Rekayasa Keamanan Siber');
 
--- Data Akun Pengujian (Role: Super Admin, Dosen, Mahasiswa)
+-- Data Akun Pengujian (Role: Super Admin, Dosen TI-3C, Mahasiswa)
 -- Admin:        admin@pnj.ac.id            | Kata Sandi: admin123
--- Dosen TI:      bambang.warsuta@pnj.ac.id  | Kata Sandi: dosen123
--- Mahasiswa TI:  rahmat.ti@pnj.ac.id        | Kata Sandi: mhs123
--- Dosen TMJ:     anita.hidayati@pnj.ac.id   | Kata Sandi: dosen123
--- Mahasiswa TMJ: ahmad.fauzi@pnj.ac.id      | Kata Sandi: mhs123
+-- Dosen TI-3C:  <nama>@pnj.ac.id           | Kata Sandi: dosen123
+-- Mahasiswa TI: rahmat.ti@pnj.ac.id        | Kata Sandi: mhs123
+-- Mahasiswa TMJ: ahmad.fauzi@pnj.ac.id     | Kata Sandi: mhs123
 
 INSERT INTO users (id, study_program_id, name, email, password_hash, role) VALUES
-(1, NULL, 'Admin', 'admin@pnj.ac.id', 'admin123', 'admin'),
-(2, 1, 'Bambang Warsuta', 'bambang.warsuta@pnj.ac.id', 'dosen123', 'dosen'),
-(3, 1, 'Muhammad Rahmat', 'rahmat.ti@pnj.ac.id', 'mhs123', 'mahasiswa'),
-(4, 2, 'Anita Hidayati', 'anita.hidayati@pnj.ac.id', 'dosen123', 'dosen'),
-(5, 2, 'Ahmad Fauzi', 'ahmad.fauzi@pnj.ac.id', 'mhs123', 'mahasiswa');
+(1, NULL, 'Admin', 'admin@pnj.ac.id', SHA2('admin123', 256), 'admin'),
+(2, 1, 'Bambang Warsuta', 'bambang.warsuta@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(3, 1, 'Muhammad Rahmat', 'rahmat.ti@pnj.ac.id', SHA2('mhs123', 256), 'mahasiswa'),
+(4, 1, 'Anita Hidayati', 'anita.hidayati@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(5, 2, 'Ahmad Fauzi', 'ahmad.fauzi@pnj.ac.id', SHA2('mhs123', 256), 'mahasiswa'),
+(6, 1, 'Asep Taufik Muharram', 'asep.taufik@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(7, 1, 'Chairul Fikri', 'chairul.fikri@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(8, 1, 'Defiana Arnaldy', 'defiana.arnaldy@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(12, 1, 'Anggi Mardiyono', 'anggi.mardiyono@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(13, 1, 'Fajar Septian', 'fajar.septian@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(14, 1, 'Iwan Sonjaya', 'iwan.sonjaya@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(15, 1, 'Risna Sari', 'risna.sari@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
+(16, 1, 'Rizki Elisa Nalawati', 'rizki.elisa@pnj.ac.id', SHA2('dosen123', 256), 'dosen');
 
 INSERT INTO dosen_profiles (user_id, nidn, gelar_depan, gelar_belakang) VALUES
 (2, '0012057801', 'Dr.', 'S.Kom., M.T.'),
-(4, '0014088202', '', 'S.Kom., M.Kom.');
+(4, '0014088202', '', 'S.Kom., M.Kom.'),
+(6, '0022037901', '', 'S.T., M.Kom.'),
+(7, '0018098503', '', 'S.T., M.Sc.'),
+(8, '0025118704', '', 'S.Kom., M.Si.'),
+(12, '-', '', ''),
+(13, '-', '', ''),
+(14, '-', '', ''),
+(15, '-', '', ''),
+(16, '-', '', '');
 
-INSERT INTO mahasiswa_profiles (user_id, nim, angkatan) VALUES
-(3, '2207421035', 2022),
-(5, '2207421001', 2022);
+INSERT INTO mahasiswa_profiles (user_id, nim, angkatan, kelas) VALUES
+(3, '2207421035', 2022, 'TI-3C'),
+(5, '2207421001', 2022, 'TMJ-3A');
 
--- Data Mata Kuliah & Dosen Pengampu Semester Aktif
+-- Data Mata Kuliah & Dosen Pengampu Semester Aktif (baru kelas TI-3C)
 INSERT INTO course_offerings (id, study_program_id, dosen_id, kode_mk, nama_mk, kelas, sks, semester) VALUES
-(1, 1, 2, 'TIK302', 'Manajemen Proyek TIK', 'TI-3C', 3, '2026/2027 Ganjil'),
-(2, 1, 2, 'TIK301', 'Pemrograman Visual', 'TI-3C', 3, '2026/2027 Ganjil'),
-(3, 1, 2, 'TIK304', 'Kecerdasan Buatan (AI)', 'TI-3C', 3, '2026/2027 Ganjil'),
-(4, 2, 4, 'TMJ308', 'Analisis dan Desain Sistem Informasi', 'TMJ-3A', 3, '2026/2027 Ganjil'),
-(5, 2, 4, 'TMJ306', 'Pemrograman Web Lanjut', 'TMJ-3A', 3, '2026/2027 Ganjil'),
-(6, 3, 2, 'TMD301', 'Pemrograman Visual', 'TMD-3A', 3, '2026/2027 Ganjil'),
-(7, 4, 4, 'RKS302', 'Keamanan Sistem Informasi', 'RKS-3A', 3, '2026/2027 Ganjil');
+(1, 1, 12, 'TIK309', 'Grafika Komputer', 'TI-3C', 3, '2026/2027 Ganjil'),
+(2, 1, 4,  'TIK308', 'Analisis dan Desain Sistem Informasi', 'TI-3C', 3, '2026/2027 Ganjil'),
+(3, 1, 6,  'TIK306', 'Pemrograman Web Lanjut', 'TI-3C', 3, '2026/2027 Ganjil'),
+(4, 1, 2,  'TIK302', 'Manajemen Proyek TIK', 'TI-3C', 3, '2026/2027 Ganjil'),
+(5, 1, 7,  'TIK301', 'Pemrograman Visual', 'TI-3C', 3, '2026/2027 Ganjil'),
+(6, 1, 8,  'TIK310', 'Sistem Terdistribusi', 'TI-3C', 3, '2026/2027 Ganjil'),
+(7, 1, 13, 'TIK305', 'Metode Numerik', 'TI-3C', 3, '2026/2027 Ganjil'),
+(8, 1, 14, 'TIK303', 'Desain UI/UX', 'TI-3C', 3, '2026/2027 Ganjil'),
+(9, 1, 15, 'TIK307', 'Pemrograman Basis Data', 'TI-3C', 3, '2026/2027 Ganjil'),
+(10, 1, 16, 'TIK304', 'Kecerdasan Buatan', 'TI-3C', 3, '2026/2027 Ganjil');
 
 -- Data Master 27 Butir Instrumen Soal Kuisioner EDOM
 INSERT INTO edom_questions (id, nomor, kategori_index, kategori_judul, teks, is_active) VALUES

@@ -17,6 +17,7 @@ Public Module UserSession
     Public Property GelarBelakang As String = String.Empty
     Public Property NIM As String = String.Empty
     Public Property Angkatan As Integer = 0
+    Public Property Kelas As String = String.Empty
 
     ''' <summary>
     ''' Memeriksa apakah ada user yang sedang login.
@@ -70,6 +71,7 @@ Public Module UserSession
         GelarBelakang = String.Empty
         NIM = String.Empty
         Angkatan = 0
+        Kelas = String.Empty
     End Sub
 
 End Module
