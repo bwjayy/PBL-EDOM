@@ -25,6 +25,12 @@ Public Class DosenDashboardForm
     Private ReadOnly colorBlueBg As Color = Color.FromArgb(239, 246, 255)
 
     Private cboSemester As ComboBox
+    Private cboKelas As ComboBox
+    Private pnlChartCard As Panel
+    Private lblChartTitle As Label
+    Private lblChartSub As Label
+    Private pnlChart As Panel
+    Private chartSummary As DosenCourseSummary
     Private isInitializing As Boolean = True
 
     Private Async Sub DosenDashboardForm_Load(sender As Object, e As EventArgs) Handles MyBase.Load
@@ -37,6 +43,7 @@ Public Class DosenDashboardForm
         SetupSemesterFilter()
         ApplyControlRegions()
         SetupDataGridView()
+        SetupStatisticsCard()
         AturLayoutResponsif()
         isInitializing = False
         Await LoadDataMatkulDosenAsync()
@@ -44,6 +51,7 @@ Public Class DosenDashboardForm
 
     Private Sub SetupSemesterFilter()
         cboSemester = New ComboBox With {
+            .Name = "cboSemester",
             .DropDownStyle = ComboBoxStyle.DropDownList,
             .FlatStyle = FlatStyle.Flat,
             .Font = New Font("Segoe UI", 8.75!),
@@ -58,6 +66,64 @@ Public Class DosenDashboardForm
         AddHandler cboSemester.SelectedIndexChanged, AddressOf cboSemester_SelectedIndexChanged
         pnlTableCard.Controls.Add(cboSemester)
         cboSemester.BringToFront()
+    End Sub
+
+    Private Sub SetupStatisticsCard()
+        pnlChartCard = New Panel With {
+            .Name = "pnlChartCard",
+            .BackColor = Color.White,
+            .Location = New Point(0, pnlTableCard.Bottom + 20),
+            .Size = New Size(pnlContent.Width, 398)
+        }
+        AddHandler pnlChartCard.Paint, AddressOf ModernCard_Paint
+
+        lblChartTitle = New Label With {
+            .Name = "lblChartTitle",
+            .AutoSize = True,
+            .Location = New Point(20, 20),
+            .Font = New Font("Segoe UI", 11.25!, FontStyle.Bold),
+            .ForeColor = colorDark,
+            .Text = "Statistik EDOM per Kelas"
+        }
+        lblChartSub = New Label With {
+            .Name = "lblChartSub",
+            .AutoSize = True,
+            .Location = New Point(20, 44),
+            .Font = New Font("Segoe UI", 8.25!),
+            .ForeColor = colorMuted,
+            .Text = "Rerata skor kompetensi skala 1-5 (anonim per kelas)"
+        }
+        cboKelas = New ComboBox With {
+            .Name = "cboKelas",
+            .DropDownStyle = ComboBoxStyle.DropDownList,
+            .FlatStyle = FlatStyle.Flat,
+            .Font = New Font("Segoe UI", 8.75!),
+            .ForeColor = colorDark,
+            .BackColor = Color.FromArgb(248, 250, 252),
+            .Size = New Size(280, 28),
+            .Cursor = Cursors.Hand,
+            .AccessibleName = "Pilih mata kuliah dan kelas"
+        }
+        AddHandler cboKelas.SelectedIndexChanged, AddressOf cboKelas_SelectedIndexChanged
+
+        pnlChart = New Panel With {
+            .Name = "pnlChart",
+            .BackColor = Color.White,
+            .Location = New Point(20, 74),
+            .Size = New Size(pnlChartCard.Width - 40, 304)
+        }
+        AddHandler pnlChart.Paint, AddressOf pnlChart_Paint
+
+        pnlChartCard.Controls.Add(pnlChart)
+        pnlChartCard.Controls.Add(cboKelas)
+        pnlChartCard.Controls.Add(lblChartSub)
+        pnlChartCard.Controls.Add(lblChartTitle)
+        pnlContent.Controls.Add(pnlChartCard)
+    End Sub
+
+    Private Sub cboKelas_SelectedIndexChanged(sender As Object, e As EventArgs)
+        If isInitializing Then Return
+        UpdateSelectedChartCourse()
     End Sub
 
     Private Async Sub cboSemester_SelectedIndexChanged(sender As Object, e As EventArgs)
@@ -206,11 +272,20 @@ Public Class DosenDashboardForm
                 "Belum ada mata kuliah yang ditugaskan pada semester " & semester & ".",
                 "Hasil agregasi evaluasi mahasiswa per kelas semester " & semester & " (Fuzzy Mamdani)")
 
+            PopulateKelasSelector(courses)
+
             Dim minHeight As Integer = dgvMatkul.ColumnHeadersHeight + 54
             dgvMatkul.Height = Math.Max(minHeight, dgvMatkul.ColumnHeadersHeight + (dgvMatkul.Rows.Count * dgvMatkul.RowTemplate.Height) + 4)
             pnlTableCard.Height = dgvMatkul.Top + dgvMatkul.Height + 24
-            pnlContent.Height = Math.Max(630, pnlTableCard.Bottom + 24)
+            If pnlChartCard IsNot Nothing Then
+                pnlChartCard.Top = pnlTableCard.Bottom + 20
+                pnlContent.Height = Math.Max(630, pnlChartCard.Bottom + 24)
+            Else
+                pnlContent.Height = Math.Max(630, pnlTableCard.Bottom + 24)
+            End If
         Catch ex As Exception
+            If cboKelas IsNot Nothing Then cboKelas.Items.Clear()
+            UpdateSelectedChartCourse()
             lblKpi1Value.Text = "Error"
             lblKpi1Sub.Text = "Periksa koneksi MySQL dan Python PATH"
             lblKpi1Sub.ForeColor = colorRed
@@ -221,6 +296,105 @@ Public Class DosenDashboardForm
             lblTableSub.Text = "Gagal memuat evaluasi: " & ex.Message
         End Try
     End Function
+
+    Private Sub PopulateKelasSelector(courses As List(Of DosenCourseSummary))
+        If cboKelas Is Nothing Then Return
+        Dim prevOfferingId As Integer = If(TypeOf cboKelas.SelectedItem Is KeyValuePair(Of String, DosenCourseSummary),
+                                           CType(cboKelas.SelectedItem, KeyValuePair(Of String, DosenCourseSummary)).Value.OfferingId,
+                                           -1)
+        isInitializing = True
+        cboKelas.BeginUpdate()
+        Try
+            cboKelas.Items.Clear()
+            Dim selectedIdx As Integer = -1
+            Dim firstCompleteIdx As Integer = -1
+            For i As Integer = 0 To courses.Count - 1
+                Dim c = courses(i)
+                cboKelas.Items.Add(New KeyValuePair(Of String, DosenCourseSummary)($"{c.KodeMk} - {c.NamaMk} ({c.Kelas})", c))
+                If firstCompleteIdx < 0 AndAlso c.HasCompleteCategories Then firstCompleteIdx = i
+                If prevOfferingId > 0 AndAlso c.OfferingId = prevOfferingId Then selectedIdx = i
+            Next
+            cboKelas.DisplayMember = "Key"
+            If cboKelas.Items.Count > 0 Then
+                cboKelas.SelectedIndex = If(selectedIdx >= 0, selectedIdx, If(firstCompleteIdx >= 0, firstCompleteIdx, 0))
+            End If
+        Finally
+            cboKelas.EndUpdate()
+            isInitializing = False
+        End Try
+        UpdateSelectedChartCourse()
+    End Sub
+
+    Private Sub UpdateSelectedChartCourse()
+        chartSummary = If(cboKelas IsNot Nothing AndAlso TypeOf cboKelas.SelectedItem Is KeyValuePair(Of String, DosenCourseSummary),
+                          CType(cboKelas.SelectedItem, KeyValuePair(Of String, DosenCourseSummary)).Value,
+                          Nothing)
+        If pnlChart IsNot Nothing Then
+            If chartSummary IsNot Nothing AndAlso chartSummary.HasCompleteCategories Then
+                Dim avgTotal As Double = (chartSummary.AvgPedagogik.Value + chartSummary.AvgProfesional.Value +
+                                          chartSummary.AvgKepribadian.Value + chartSummary.AvgSosial.Value) / 4.0
+                pnlChart.AccessibleName = String.Format(
+                    CultureInfo.InvariantCulture,
+                    "{0} ({1}): Total {2:F2}, Pedagogik {3:F2}, Profesional {4:F2}, Kepribadian {5:F2}, Sosial {6:F2}, {7} responden",
+                    chartSummary.KodeMk, chartSummary.Kelas, avgTotal,
+                    chartSummary.AvgPedagogik.Value, chartSummary.AvgProfesional.Value,
+                    chartSummary.AvgKepribadian.Value, chartSummary.AvgSosial.Value,
+                    chartSummary.RespondenCount)
+            ElseIf chartSummary IsNot Nothing Then
+                pnlChart.AccessibleName = $"{chartSummary.KodeMk} ({chartSummary.Kelas}): Belum ada hasil EDOM untuk kelas ini."
+            Else
+                pnlChart.AccessibleName = "Belum ada kelas yang ditugaskan."
+            End If
+            pnlChart.Invalidate()
+        End If
+    End Sub
+
+    Private Sub pnlChart_Paint(sender As Object, e As PaintEventArgs)
+        Dim g = e.Graphics
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        g.Clear(Color.White)
+
+        If chartSummary Is Nothing OrElse Not chartSummary.HasCompleteCategories Then
+            Dim message = If(chartSummary Is Nothing, "Belum ada kelas yang ditugaskan.", "Belum ada hasil EDOM untuk kelas ini.")
+            Using f As New Font("Segoe UI", 10.0!), b As New SolidBrush(colorMuted)
+                g.DrawString(message, f, b, New PointF(12, 18))
+            End Using
+            Return
+        End If
+
+        Dim values As Double() = {
+            (chartSummary.AvgPedagogik.Value + chartSummary.AvgProfesional.Value + chartSummary.AvgKepribadian.Value + chartSummary.AvgSosial.Value) / 4.0,
+            chartSummary.AvgPedagogik.Value,
+            chartSummary.AvgProfesional.Value,
+            chartSummary.AvgKepribadian.Value,
+            chartSummary.AvgSosial.Value
+        }
+        Dim names As String() = {"Total", "Pedagogik", "Profesional", "Kepribadian", "Sosial"}
+        Dim left = 115.0F, right = Math.Max(left + 100, CSng(pnlChart.ClientSize.Width - 55)), top = 18.0F
+        Dim rowH = 48.0F, barH = 20.0F, maxW = right - left
+
+        Using fLabel As New Font("Segoe UI", 9.0!), fValue As New Font("Segoe UI Semibold", 9.0!, FontStyle.Bold),
+              labelBrush As New SolidBrush(colorDark), mutedBrush As New SolidBrush(colorMuted),
+              barBrush As New SolidBrush(colorNavy), totalBrush As New SolidBrush(colorSlate),
+              gridPen As New Pen(colorBorder, 1.0F)
+            For tick = 0 To 5
+                Dim x = left + maxW * tick / 5.0F
+                g.DrawLine(gridPen, x, top - 5, x, top + rowH * 5 - 8)
+                g.DrawString(tick.ToString(), fLabel, mutedBrush, x - 4, top + rowH * 5 - 2)
+            Next
+            For i = 0 To values.Length - 1
+                Dim y = top + i * rowH
+                g.DrawString(names(i), fLabel, labelBrush, 0, y + 2)
+                Dim rect As New RectangleF(left, y, CSng(maxW * Math.Max(0, Math.Min(5, values(i))) / 5.0), barH)
+                g.FillRectangle(If(i = 0, totalBrush, barBrush), rect)
+                g.DrawString(values(i).ToString("F2", CultureInfo.InvariantCulture), fValue, labelBrush, Math.Min(right - 35, rect.Right + 6), y + 1)
+            Next
+        End Using
+
+        Using f As New Font("Segoe UI", 8.0!), b As New SolidBrush(colorMuted)
+            g.DrawString("Skala rerata jawaban (1-5)  •  " & chartSummary.RespondenCount.ToString() & " responden", f, b, 0, top + rowH * 5 + 22)
+        End Using
+    End Sub
 
     Private Sub GetPredikatColors(predikat As String, ByRef bgCol As Color, ByRef txtCol As Color)
         Dim key As String = If(predikat, "").Trim().ToUpper()
@@ -375,6 +549,18 @@ Public Class DosenDashboardForm
         dgvMatkul.Width = w - 40
         If cboSemester IsNot Nothing Then
             cboSemester.Location = New Point(pnlTableCard.Width - cboSemester.Width - 20, 22)
+        End If
+        If pnlChartCard IsNot Nothing Then
+            pnlChartCard.Width = w
+            pnlChartCard.Top = pnlTableCard.Bottom + 20
+            If pnlChart IsNot Nothing Then
+                pnlChart.Width = w - 40
+                pnlChart.Invalidate()
+            End If
+            If cboKelas IsNot Nothing Then
+                cboKelas.Location = New Point(pnlChartCard.Width - cboKelas.Width - 20, 22)
+            End If
+            pnlChartCard.Invalidate()
         End If
     End Sub
 
