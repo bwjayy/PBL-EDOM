@@ -15,31 +15,77 @@ Public Class LoginForm
     Private passwordFocused As Boolean = False
 
     Private Sub LoginForm_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        Me.DoubleBuffered = True
         AkunRepository.EnsureInitialized()
+        LayoutInputControls()
         ApplyCardRegion()
         ApplyInputRegions()
         CenterCard()
     End Sub
 
     Private Sub LoginForm_Resize(sender As Object, e As EventArgs) Handles MyBase.Resize
+        If Me.WindowState = FormWindowState.Minimized Then Return
+        LayoutInputControls()
+        ApplyCardRegion()
         CenterCard()
         Me.Invalidate()
+        If pnlCard IsNot Nothing Then pnlCard.Invalidate(True)
     End Sub
 
     Private Sub CenterCard()
         If pnlCard Is Nothing Then Return
-        pnlCard.Left = (Me.ClientSize.Width - pnlCard.Width) \ 2
+        pnlCard.Left = Math.Max(16, (Me.ClientSize.Width - pnlCard.Width) \ 2)
         pnlCard.Top = Math.Max(20, (Me.ClientSize.Height - pnlCard.Height) \ 2)
     End Sub
 
+    Private Sub LayoutInputControls()
+        If pnlEmailInput Is Nothing OrElse pnlPasswordInput Is Nothing Then Return
+        Dim iconSize As Integer = Math.Max(18, Math.Min(24, CInt(Math.Round(pnlEmailInput.ClientSize.Height * 0.48F))))
+        Dim padX As Integer = CInt(Math.Round(pnlEmailInput.ClientSize.Height * 0.24F))
+
+        picMailIcon.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        picMailIcon.Size = New Size(iconSize, iconSize)
+        picMailIcon.Left = padX
+        picMailIcon.Top = (pnlEmailInput.ClientSize.Height - picMailIcon.Height) \ 2
+
+        txtEmail.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        txtEmail.Left = picMailIcon.Right + 8
+        txtEmail.Width = Math.Max(100, pnlEmailInput.ClientSize.Width - txtEmail.Left - 10)
+        txtEmail.Top = (pnlEmailInput.ClientSize.Height - txtEmail.Height) \ 2
+
+        picLockIcon.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        picLockIcon.Size = New Size(iconSize, iconSize)
+        picLockIcon.Left = padX
+        picLockIcon.Top = (pnlPasswordInput.ClientSize.Height - picLockIcon.Height) \ 2
+
+        picTogglePassword.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        picTogglePassword.Size = New Size(iconSize, iconSize)
+        picTogglePassword.Left = pnlPasswordInput.ClientSize.Width - picTogglePassword.Width - padX
+        picTogglePassword.Top = (pnlPasswordInput.ClientSize.Height - picTogglePassword.Height) \ 2
+
+        txtPassword.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        txtPassword.Left = picLockIcon.Right + 8
+        txtPassword.Width = Math.Max(100, picTogglePassword.Left - txtPassword.Left - 8)
+        txtPassword.Top = (pnlPasswordInput.ClientSize.Height - txtPassword.Height) \ 2
+    End Sub
+
     Private Sub ApplyCardRegion()
+        If pnlCard Is Nothing OrElse btnLogin Is Nothing Then Return
         pnlCard.Region = New Region(GetRoundedPath(New Rectangle(0, 0, pnlCard.Width, pnlCard.Height), 14))
         btnLogin.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnLogin.Width, btnLogin.Height), 8))
     End Sub
 
     Private Sub ApplyInputRegions()
-        pnlEmailInput.Region = New Region(GetRoundedPath(New Rectangle(0, 0, pnlEmailInput.Width, pnlEmailInput.Height), 8))
-        pnlPasswordInput.Region = New Region(GetRoundedPath(New Rectangle(0, 0, pnlPasswordInput.Width, pnlPasswordInput.Height), 8))
+        Dim inputBg As Color = Color.FromArgb(241, 245, 249)
+        pnlEmailInput.BackColor = Color.White
+        pnlEmailInput.Region = Nothing
+        pnlPasswordInput.BackColor = Color.White
+        pnlPasswordInput.Region = Nothing
+        picMailIcon.BackColor = inputBg
+        picLockIcon.BackColor = inputBg
+        picTogglePassword.BackColor = inputBg
+        txtEmail.BackColor = inputBg
+        txtPassword.BackColor = inputBg
     End Sub
 
     ' Soft ambient shadow under floating card
@@ -65,7 +111,10 @@ Public Class LoginForm
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnlEmailInput.Width - 1, pnlEmailInput.Height - 1)
         Dim bdrColor As Color = If(emailFocused, colorNavy, colorBorder)
-        Using path As GraphicsPath = GetRoundedPath(rect, 8), penBdr As New Pen(bdrColor, If(emailFocused, 1.5!, 1.0!))
+        Using path As GraphicsPath = GetRoundedPath(rect, 8),
+              brBg As New SolidBrush(Color.FromArgb(241, 245, 249)),
+              penBdr As New Pen(bdrColor, If(emailFocused, 1.5!, 1.0!))
+            e.Graphics.FillPath(brBg, path)
             e.Graphics.DrawPath(penBdr, path)
         End Using
     End Sub
@@ -74,56 +123,77 @@ Public Class LoginForm
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnlPasswordInput.Width - 1, pnlPasswordInput.Height - 1)
         Dim bdrColor As Color = If(passwordFocused, colorNavy, colorBorder)
-        Using path As GraphicsPath = GetRoundedPath(rect, 8), penBdr As New Pen(bdrColor, If(passwordFocused, 1.5!, 1.0!))
+        Using path As GraphicsPath = GetRoundedPath(rect, 8),
+              brBg As New SolidBrush(Color.FromArgb(241, 245, 249)),
+              penBdr As New Pen(bdrColor, If(passwordFocused, 1.5!, 1.0!))
+            e.Graphics.FillPath(brBg, path)
             e.Graphics.DrawPath(penBdr, path)
         End Using
     End Sub
 
+    Private Sub SetupIconCanvas(g As Graphics, targetSize As Size)
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        Dim side As Single = Math.Max(12.0F, CSng(Math.Min(targetSize.Width, targetSize.Height)))
+        Dim ox As Single = (targetSize.Width - side) / 2.0F
+        Dim oy As Single = (targetSize.Height - side) / 2.0F
+        g.TranslateTransform(ox, oy)
+        g.ScaleTransform(side / 20.0F, side / 20.0F)
+    End Sub
+
     ' Outline envelope vector
     Private Sub picMailIcon_Paint(sender As Object, e As PaintEventArgs) Handles picMailIcon.Paint
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
+        SetupIconCanvas(e.Graphics, picMailIcon.ClientSize)
         Dim c As Color = If(emailFocused, colorNavy, colorMuted)
-        Using pen As New Pen(c, 1.4!)
-            Dim r As New Rectangle(1, 3, 17, 13)
-            Using path As GraphicsPath = GetRoundedPath(r, 2)
+        Using pen As New Pen(c, 1.5!)
+            pen.LineJoin = LineJoin.Round
+            pen.StartCap = LineCap.Round
+            pen.EndCap = LineCap.Round
+            Dim r As New RectangleF(2.0F, 4.0F, 16.0F, 12.0F)
+            Using path As GraphicsPath = GetRoundedPathF(r, 2.0F)
                 e.Graphics.DrawPath(pen, path)
             End Using
-            e.Graphics.DrawLine(pen, 2, 4, 9, 10)
-            e.Graphics.DrawLine(pen, 17, 4, 10, 10)
+            Dim flapPts() As PointF = {New PointF(2.5F, 5.0F), New PointF(10.0F, 10.5F), New PointF(17.5F, 5.0F)}
+            e.Graphics.DrawLines(pen, flapPts)
         End Using
     End Sub
 
     ' Outline padlock vector
     Private Sub picLockIcon_Paint(sender As Object, e As PaintEventArgs) Handles picLockIcon.Paint
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
+        SetupIconCanvas(e.Graphics, picLockIcon.ClientSize)
         Dim c As Color = If(passwordFocused, colorNavy, colorMuted)
-        Using pen As New Pen(c, 1.4!)
-            e.Graphics.DrawArc(pen, 5, 2, 9, 8, 180, 180)
-            e.Graphics.DrawLine(pen, 5, 6, 5, 8)
-            e.Graphics.DrawLine(pen, 14, 6, 14, 8)
-            Dim r As New Rectangle(3, 8, 13, 10)
-            Using path As GraphicsPath = GetRoundedPath(r, 2)
+        Using pen As New Pen(c, 1.5!)
+            pen.LineJoin = LineJoin.Round
+            pen.StartCap = LineCap.Round
+            pen.EndCap = LineCap.Round
+            e.Graphics.DrawArc(pen, 6.0F, 2.5F, 8.0F, 7.0F, 180.0F, 180.0F)
+            e.Graphics.DrawLine(pen, 6.0F, 6.0F, 6.0F, 8.5F)
+            e.Graphics.DrawLine(pen, 14.0F, 6.0F, 14.0F, 8.5F)
+            Dim r As New RectangleF(3.5F, 8.5F, 13.0F, 9.0F)
+            Using path As GraphicsPath = GetRoundedPathF(r, 2.0F)
                 e.Graphics.DrawPath(pen, path)
             End Using
             Using br As New SolidBrush(c)
-                e.Graphics.FillEllipse(br, 8.5!, 11.5!, 2.0!, 2.0!)
+                e.Graphics.FillEllipse(br, 8.75F, 11.75F, 2.5F, 2.5F)
             End Using
         End Using
     End Sub
 
     ' Toggle eye vector with slash when password is masked
     Private Sub picTogglePassword_Paint(sender As Object, e As PaintEventArgs) Handles picTogglePassword.Paint
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
-        Using pen As New Pen(colorMuted, 1.4!)
-            Dim ptsTop() As Point = {New Point(2, 9), New Point(10, 4), New Point(18, 9)}
-            Dim ptsBtm() As Point = {New Point(2, 9), New Point(10, 14), New Point(18, 9)}
+        SetupIconCanvas(e.Graphics, picTogglePassword.ClientSize)
+        Using pen As New Pen(colorMuted, 1.5!)
+            pen.LineJoin = LineJoin.Round
+            pen.StartCap = LineCap.Round
+            pen.EndCap = LineCap.Round
+            Dim ptsTop() As PointF = {New PointF(2.0F, 10.0F), New PointF(10.0F, 4.5F), New PointF(18.0F, 10.0F)}
+            Dim ptsBtm() As PointF = {New PointF(2.0F, 10.0F), New PointF(10.0F, 15.5F), New PointF(18.0F, 10.0F)}
             e.Graphics.DrawCurve(pen, ptsTop)
             e.Graphics.DrawCurve(pen, ptsBtm)
             Using br As New SolidBrush(colorMuted)
-                e.Graphics.FillEllipse(br, 8, 7, 4, 4)
+                e.Graphics.FillEllipse(br, 8.0F, 8.0F, 4.0F, 4.0F)
             End Using
             If txtPassword.UseSystemPasswordChar Then
-                e.Graphics.DrawLine(pen, 3, 3, 17, 15)
+                e.Graphics.DrawLine(pen, 3.5F, 3.5F, 16.5F, 16.5F)
             End If
         End Using
     End Sub
@@ -373,6 +443,19 @@ Public Class LoginForm
         path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90)
         path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90)
         path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90)
+        path.CloseFigure()
+        Return path
+    End Function
+
+    Private Function GetRoundedPathF(rect As RectangleF, radius As Single) As GraphicsPath
+        Dim path As New GraphicsPath()
+        Dim d As Single = radius * 2.0F
+        If d > rect.Width Then d = rect.Width
+        If d > rect.Height Then d = rect.Height
+        path.AddArc(rect.X, rect.Y, d, d, 180.0F, 90.0F)
+        path.AddArc(rect.Right - d, rect.Y, d, d, 270.0F, 90.0F)
+        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0.0F, 90.0F)
+        path.AddArc(rect.X, rect.Bottom - d, d, d, 90.0F, 90.0F)
         path.CloseFigure()
         Return path
     End Function

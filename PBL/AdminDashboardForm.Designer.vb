@@ -456,22 +456,22 @@ Partial Class AdminDashboardForm
         btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         btnRefresh.Font = New System.Drawing.Font("Segoe UI Semibold", 8.25F, System.Drawing.FontStyle.Bold)
         btnRefresh.ForeColor = System.Drawing.Color.FromArgb(CByte(15), CByte(23), CByte(42))
-        btnRefresh.Location = New System.Drawing.Point(756, 4)
+        btnRefresh.Location = New System.Drawing.Point(764, 4)
         btnRefresh.Name = "btnRefresh"
-        btnRefresh.Size = New System.Drawing.Size(100, 32)
+        btnRefresh.Size = New System.Drawing.Size(92, 32)
         btnRefresh.TabIndex = 3
         btnRefresh.Text = "Perbarui Data"
         btnRefresh.UseVisualStyleBackColor = False
         '
         ' cmbFilterProdi
         '
-        cmbFilterProdi.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        cmbFilterProdi.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
         cmbFilterProdi.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         cmbFilterProdi.Font = New System.Drawing.Font("Segoe UI", 8.5F)
         cmbFilterProdi.FormattingEnabled = True
-        cmbFilterProdi.Location = New System.Drawing.Point(294, 4)
+        cmbFilterProdi.Location = New System.Drawing.Point(356, 8)
         cmbFilterProdi.Name = "cmbFilterProdi"
-        cmbFilterProdi.Size = New System.Drawing.Size(208, 23)
+        cmbFilterProdi.Size = New System.Drawing.Size(186, 23)
         cmbFilterProdi.TabIndex = 4
         '
         ' pnlSearchBox
@@ -480,9 +480,9 @@ Partial Class AdminDashboardForm
         pnlSearchBox.BackColor = System.Drawing.Color.FromArgb(CByte(248), CByte(250), CByte(252))
         pnlSearchBox.Controls.Add(txtSearch)
         pnlSearchBox.Controls.Add(lblSearchIcon)
-        pnlSearchBox.Location = New System.Drawing.Point(510, 4)
+        pnlSearchBox.Location = New System.Drawing.Point(552, 4)
         pnlSearchBox.Name = "pnlSearchBox"
-        pnlSearchBox.Size = New System.Drawing.Size(236, 32)
+        pnlSearchBox.Size = New System.Drawing.Size(204, 32)
         pnlSearchBox.TabIndex = 2
         '
         ' txtSearch
@@ -494,7 +494,7 @@ Partial Class AdminDashboardForm
         txtSearch.Location = New System.Drawing.Point(36, 8)
         txtSearch.Name = "txtSearch"
         txtSearch.PlaceholderText = "Nama, NIDN, atau NIM..."
-        txtSearch.Size = New System.Drawing.Size(190, 16)
+        txtSearch.Size = New System.Drawing.Size(158, 16)
         txtSearch.TabIndex = 1
         '
         ' lblSearchIcon
@@ -516,9 +516,9 @@ Partial Class AdminDashboardForm
         btnTabMahasiswa.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         btnTabMahasiswa.Font = New System.Drawing.Font("Segoe UI Semibold", 8.5F, System.Drawing.FontStyle.Bold)
         btnTabMahasiswa.ForeColor = System.Drawing.Color.FromArgb(CByte(100), CByte(116), CByte(139))
-        btnTabMahasiswa.Location = New System.Drawing.Point(146, 4)
+        btnTabMahasiswa.Location = New System.Drawing.Point(126, 4)
         btnTabMahasiswa.Name = "btnTabMahasiswa"
-        btnTabMahasiswa.Size = New System.Drawing.Size(140, 32)
+        btnTabMahasiswa.Size = New System.Drawing.Size(112, 32)
         btnTabMahasiswa.TabIndex = 1
         btnTabMahasiswa.Text = "Data Mahasiswa"
         btnTabMahasiswa.UseVisualStyleBackColor = False
@@ -533,7 +533,7 @@ Partial Class AdminDashboardForm
         btnTabDosen.ForeColor = System.Drawing.Color.White
         btnTabDosen.Location = New System.Drawing.Point(0, 4)
         btnTabDosen.Name = "btnTabDosen"
-        btnTabDosen.Size = New System.Drawing.Size(138, 32)
+        btnTabDosen.Size = New System.Drawing.Size(118, 32)
         btnTabDosen.TabIndex = 0
         btnTabDosen.Text = "Data Dosen Prodi"
         btnTabDosen.UseVisualStyleBackColor = False

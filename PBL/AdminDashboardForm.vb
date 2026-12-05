@@ -77,27 +77,30 @@ Public Class AdminDashboardForm
             .Height = 72, .Width = pnlContent.Width - 1, .Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
         }
         lblEdomLockStatus = New Label With {
-            .AutoSize = False, .Location = New Point(18, 10), .Size = New Size(190, 22),
+            .AutoSize = False, .Location = New Point(18, 10), .Size = New Size(300, 22),
             .Font = New Font("Segoe UI Semibold", 9.0!, FontStyle.Bold), .ForeColor = colorDark
         }
         lblEdomLockDescription = New Label With {
-            .AutoSize = False, .Location = New Point(18, 34), .Size = New Size(600, 24),
+            .AutoSize = False, .Location = New Point(18, 34), .Size = New Size(Math.Max(200, lockCard.Width - 36), 24),
             .Font = New Font("Segoe UI", 8.0!), .ForeColor = colorMuted
         }
+        Dim scale As Single = Math.Max(1.0F, btnTabDosen.Height / 32.0F)
         btnEdomLock = New Button With {
-            .Name = "btnEdomLock", .Text = "Kunci EDOM", .Size = New Size(138, 36),
-            .Anchor = AnchorStyles.Top Or AnchorStyles.Right, .FlatStyle = FlatStyle.Flat,
+            .Name = "btnEdomLock", .Text = "Kunci EDOM",
+            .Size = New Size(CInt(Math.Round(102 * scale)), btnTabDosen.Height),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Left, .FlatStyle = FlatStyle.Flat,
             .BackColor = Color.FromArgb(185, 28, 28), .ForeColor = Color.White,
-            .Font = New Font("Segoe UI Semibold", 8.5!, FontStyle.Bold), .Cursor = Cursors.Hand
+            .Font = btnTabDosen.Font, .Cursor = Cursors.Hand
         }
         btnEdomLock.FlatAppearance.BorderSize = 0
         AddHandler btnEdomLock.Click, AddressOf btnEdomLock_Click
         lockCard.Controls.Add(lblEdomLockStatus)
         lockCard.Controls.Add(lblEdomLockDescription)
-        lockCard.Controls.Add(btnEdomLock)
         pnlContent.Controls.Add(lockCard)
         lockCard.BringToFront()
-        btnEdomLock.Location = New Point(lockCard.Width - btnEdomLock.Width - 18, 18)
+        pnlTableToolbar.Controls.Add(btnEdomLock)
+        btnEdomLock.BringToFront()
+        cmbFilterProdi.DropDownWidth = Math.Max(cmbFilterProdi.Width, CInt(Math.Round(220 * scale)))
         pnlTableCard.Top = 218
         pnlContent.Height = Math.Max(pnlContent.Height, pnlTableCard.Bottom + 24)
     End Sub
@@ -213,10 +216,7 @@ Public Class AdminDashboardForm
         If lblBadgeProdi.Visible Then
             lblBadgeProdi.Region = New Region(GetRoundedPath(New Rectangle(0, 0, lblBadgeProdi.Width, lblBadgeProdi.Height), 8))
         End If
-        btnTabDosen.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnTabDosen.Width, btnTabDosen.Height), 6))
-        btnTabMahasiswa.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnTabMahasiswa.Width, btnTabMahasiswa.Height), 6))
-        btnRefresh.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnRefresh.Width, btnRefresh.Height), 6))
-        pnlSearchBox.Region = New Region(GetRoundedPath(New Rectangle(0, 0, pnlSearchBox.Width, pnlSearchBox.Height), 6))
+        UpdateToolbarRegions()
 
         If btnTambahAkun IsNot Nothing Then
             btnTambahAkun.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnTambahAkun.Width, btnTambahAkun.Height), 6))
@@ -246,6 +246,16 @@ Public Class AdminDashboardForm
         If pnlSoalSearchBox IsNot Nothing Then
             pnlSoalSearchBox.Region = New Region(GetRoundedPath(New Rectangle(0, 0, pnlSoalSearchBox.Width, pnlSoalSearchBox.Height), 6))
         End If
+    End Sub
+
+    Private Sub UpdateToolbarRegions()
+        btnTabDosen.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnTabDosen.Width, btnTabDosen.Height), 6))
+        btnTabMahasiswa.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnTabMahasiswa.Width, btnTabMahasiswa.Height), 6))
+        If btnEdomLock IsNot Nothing Then
+            btnEdomLock.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnEdomLock.Width, btnEdomLock.Height), 6))
+        End If
+        btnRefresh.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnRefresh.Width, btnRefresh.Height), 6))
+        pnlSearchBox.Region = New Region(GetRoundedPath(New Rectangle(0, 0, pnlSearchBox.Width, pnlSearchBox.Height), 6))
     End Sub
 
     ' Navigasi Menu Sidebar
@@ -626,40 +636,84 @@ Public Class AdminDashboardForm
     End Sub
 
     Private Sub AturLayoutResponsif()
-        If pnlContent Is Nothing OrElse pnlScrollBody Is Nothing Then Return
-        Dim w As Integer = Math.Max(860, pnlScrollBody.ClientSize.Width - 64)
-        pnlContent.Left = 32
+        If pnlContent Is Nothing OrElse pnlScrollBody Is Nothing OrElse btnTabDosen Is Nothing OrElse cmbFilterProdi Is Nothing Then Return
+        Dim scale As Single = Math.Max(1.0F, btnTabDosen.Height / 32.0F)
+        Dim marginX As Integer = CInt(Math.Round(32 * scale))
+        Dim gap As Integer = CInt(Math.Round(8 * scale))
+        Dim padX As Integer = pnlTableToolbar.Left * 2
+        Dim minSearchW As Integer = CInt(Math.Round(168 * scale))
+        Dim maxSearchW As Integer = CInt(Math.Round(236 * scale))
+
+        ' Posisikan tab, Kunci EDOM (tengah), dan pilihan prodi tetap pada posisi kiri saat resize/minimize/maximize
+        btnTabDosen.Left = 0
+        btnTabDosen.Top = CInt(Math.Round(4 * scale))
+
+        btnTabMahasiswa.Left = btnTabDosen.Right + gap
+        btnTabMahasiswa.Top = btnTabDosen.Top
+
+        If btnEdomLock IsNot Nothing Then
+            btnEdomLock.Size = New Size(CInt(Math.Round(102 * scale)), btnTabDosen.Height)
+            btnEdomLock.Left = btnTabMahasiswa.Right + gap
+            btnEdomLock.Top = btnTabDosen.Top
+            cmbFilterProdi.Left = btnEdomLock.Right + gap
+        Else
+            cmbFilterProdi.Left = btnTabMahasiswa.Right + gap
+        End If
+        cmbFilterProdi.Top = btnTabDosen.Top + Math.Max(0, (btnTabDosen.Height - cmbFilterProdi.Height) \ 2)
+
+        Dim leftEnd As Integer = cmbFilterProdi.Right
+        Dim minToolbarW As Integer = leftEnd + gap + minSearchW + gap + btnRefresh.Width
+        Dim minContentW As Integer = Math.Max(CInt(Math.Round(860 * scale)), minToolbarW + padX)
+        Dim w As Integer = Math.Max(minContentW, pnlScrollBody.ClientSize.Width - (marginX * 2))
+        pnlContent.Left = marginX
         pnlContent.Width = w
 
         pnlKpiRow.Width = w
 
-        Dim cardW As Integer = (w - 32) \ 3
+        Dim cardGap As Integer = CInt(Math.Round(16 * scale))
+        Dim cardW As Integer = (w - (cardGap * 2)) \ 3
         cardDosen.Width = cardW
         cardMhs.Width = cardW
-        cardMhs.Left = cardW + 16
+        cardMhs.Left = cardW + cardGap
         cardKelas.Width = cardW
-        cardKelas.Left = (cardW * 2) + 32
+        cardKelas.Left = (cardW * 2) + (cardGap * 2)
 
         pnlTableCard.Width = w
-        pnlTableToolbar.Width = w - 40
-        dgvAdminData.Width = w - 40
+        pnlTableToolbar.Width = w - padX
+        dgvAdminData.Width = w - padX
+
+        btnRefresh.Top = btnTabDosen.Top
+        btnRefresh.Left = pnlTableToolbar.Width - btnRefresh.Width
+
+        Dim availableSearchW As Integer = btnRefresh.Left - gap - (leftEnd + gap)
+        Dim searchW As Integer = Math.Max(minSearchW, Math.Min(maxSearchW, availableSearchW))
+        pnlSearchBox.Width = searchW
+        pnlSearchBox.Top = btnTabDosen.Top
+        pnlSearchBox.Left = btnRefresh.Left - gap - pnlSearchBox.Width
+
+        txtSearch.Left = lblSearchIcon.Right + CInt(Math.Round(2 * scale))
+        txtSearch.Width = Math.Max(CInt(Math.Round(80 * scale)), pnlSearchBox.Width - txtSearch.Left - CInt(Math.Round(10 * scale)))
+
+        UpdateToolbarRegions()
 
         Dim lockCard = pnlContent.Controls("pnlEdomLock")
         If lockCard IsNot Nothing Then
             lockCard.Width = w
-            btnEdomLock.Left = lockCard.ClientSize.Width - btnEdomLock.Width - 18
+            If lblEdomLockDescription IsNot Nothing Then
+                lblEdomLockDescription.Width = Math.Max(200, lockCard.ClientSize.Width - lblEdomLockDescription.Left - 18)
+            End If
         End If
 
         If pnlContentAkun IsNot Nothing Then
-            pnlContentAkun.Left = 32
+            pnlContentAkun.Left = marginX
             pnlContentAkun.Width = w
             pnlAkunKpiRow.Width = w
 
             cardAkunTotal.Width = cardW
             cardAkunDosen.Width = cardW
-            cardAkunDosen.Left = cardW + 16
+            cardAkunDosen.Left = cardW + cardGap
             cardAkunMhs.Width = cardW
-            cardAkunMhs.Left = (cardW * 2) + 32
+            cardAkunMhs.Left = (cardW * 2) + (cardGap * 2)
 
             pnlAkunTableCard.Width = w
             pnlAkunHeaderRow.Width = w - 40
@@ -672,15 +726,15 @@ Public Class AdminDashboardForm
         End If
 
         If pnlContentSoal IsNot Nothing Then
-            pnlContentSoal.Left = 32
+            pnlContentSoal.Left = marginX
             pnlContentSoal.Width = w
             pnlSoalKpiRow.Width = w
 
             cardSoalTotal.Width = cardW
             cardSoalAktif.Width = cardW
-            cardSoalAktif.Left = cardW + 16
+            cardSoalAktif.Left = cardW + cardGap
             cardSoalKategori.Width = cardW
-            cardSoalKategori.Left = (cardW * 2) + 32
+            cardSoalKategori.Left = (cardW * 2) + (cardGap * 2)
 
             pnlSoalTableCard.Width = w
             pnlSoalHeaderRow.Width = w - 40
