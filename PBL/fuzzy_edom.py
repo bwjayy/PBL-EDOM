@@ -30,15 +30,99 @@ def fuzzify_input(x):
     ]
 
 
-def rule_output(ped_idx, pro_idx, kep_idx, sos_idx):
-    # Any single "Kurang" caps the outcome at "Cukup"; two or more force "Kurang".
-    kurang_count = (ped_idx == 0) + (pro_idx == 0) + (kep_idx == 0) + (sos_idx == 0)
-    total = ped_idx + pro_idx + kep_idx + sos_idx
-    if kurang_count >= 2 or total <= 2:
-        return 0
-    if total >= 6 and kurang_count == 0:
-        return 2
-    return 1
+KURANG = 0
+CUKUP = 1
+BAIK = 2
+
+# 81 aturan Fuzzy Mamdani: (Pedagogik, Profesional, Kepribadian, Sosial) -> Output
+RULES = {
+    # Pedagogik = Kurang (R01-R27)
+    (KURANG, KURANG, KURANG, KURANG): KURANG,
+    (KURANG, KURANG, KURANG, CUKUP):  KURANG,
+    (KURANG, KURANG, KURANG, BAIK):   KURANG,
+    (KURANG, KURANG, CUKUP,  KURANG): KURANG,
+    (KURANG, KURANG, CUKUP,  CUKUP):  KURANG,
+    (KURANG, KURANG, CUKUP,  BAIK):   KURANG,
+    (KURANG, KURANG, BAIK,   KURANG): KURANG,
+    (KURANG, KURANG, BAIK,   CUKUP):  KURANG,
+    (KURANG, KURANG, BAIK,   BAIK):   KURANG,
+    (KURANG, CUKUP,  KURANG, KURANG): KURANG,
+    (KURANG, CUKUP,  KURANG, CUKUP):  KURANG,
+    (KURANG, CUKUP,  KURANG, BAIK):   KURANG,
+    (KURANG, CUKUP,  CUKUP,  KURANG): KURANG,
+    (KURANG, CUKUP,  CUKUP,  CUKUP):  CUKUP,
+    (KURANG, CUKUP,  CUKUP,  BAIK):   CUKUP,
+    (KURANG, CUKUP,  BAIK,   KURANG): KURANG,
+    (KURANG, CUKUP,  BAIK,   CUKUP):  CUKUP,
+    (KURANG, CUKUP,  BAIK,   BAIK):   CUKUP,
+    (KURANG, BAIK,   KURANG, KURANG): KURANG,
+    (KURANG, BAIK,   KURANG, CUKUP):  KURANG,
+    (KURANG, BAIK,   KURANG, BAIK):   KURANG,
+    (KURANG, BAIK,   CUKUP,  KURANG): KURANG,
+    (KURANG, BAIK,   CUKUP,  CUKUP):  CUKUP,
+    (KURANG, BAIK,   CUKUP,  BAIK):   CUKUP,
+    (KURANG, BAIK,   BAIK,   KURANG): KURANG,
+    (KURANG, BAIK,   BAIK,   CUKUP):  CUKUP,
+    (KURANG, BAIK,   BAIK,   BAIK):   CUKUP,
+
+    # Pedagogik = Cukup (R28-R54)
+    (CUKUP,  KURANG, KURANG, KURANG): KURANG,
+    (CUKUP,  KURANG, KURANG, CUKUP):  KURANG,
+    (CUKUP,  KURANG, KURANG, BAIK):   KURANG,
+    (CUKUP,  KURANG, CUKUP,  KURANG): KURANG,
+    (CUKUP,  KURANG, CUKUP,  CUKUP):  CUKUP,
+    (CUKUP,  KURANG, CUKUP,  BAIK):   CUKUP,
+    (CUKUP,  KURANG, BAIK,   KURANG): KURANG,
+    (CUKUP,  KURANG, BAIK,   CUKUP):  CUKUP,
+    (CUKUP,  KURANG, BAIK,   BAIK):   CUKUP,
+    (CUKUP,  CUKUP,  KURANG, KURANG): KURANG,
+    (CUKUP,  CUKUP,  KURANG, CUKUP):  CUKUP,
+    (CUKUP,  CUKUP,  KURANG, BAIK):   CUKUP,
+    (CUKUP,  CUKUP,  CUKUP,  KURANG): CUKUP,
+    (CUKUP,  CUKUP,  CUKUP,  CUKUP):  CUKUP,
+    (CUKUP,  CUKUP,  CUKUP,  BAIK):   CUKUP,
+    (CUKUP,  CUKUP,  BAIK,   KURANG): CUKUP,
+    (CUKUP,  CUKUP,  BAIK,   CUKUP):  CUKUP,
+    (CUKUP,  CUKUP,  BAIK,   BAIK):   BAIK,
+    (CUKUP,  BAIK,   KURANG, KURANG): KURANG,
+    (CUKUP,  BAIK,   KURANG, CUKUP):  CUKUP,
+    (CUKUP,  BAIK,   KURANG, BAIK):   CUKUP,
+    (CUKUP,  BAIK,   CUKUP,  KURANG): CUKUP,
+    (CUKUP,  BAIK,   CUKUP,  CUKUP):  CUKUP,
+    (CUKUP,  BAIK,   CUKUP,  BAIK):   BAIK,
+    (CUKUP,  BAIK,   BAIK,   KURANG): CUKUP,
+    (CUKUP,  BAIK,   BAIK,   CUKUP):  BAIK,
+    (CUKUP,  BAIK,   BAIK,   BAIK):   BAIK,
+
+    # Pedagogik = Baik (R55-R81)
+    (BAIK,   KURANG, KURANG, KURANG): KURANG,
+    (BAIK,   KURANG, KURANG, CUKUP):  KURANG,
+    (BAIK,   KURANG, KURANG, BAIK):   KURANG,
+    (BAIK,   KURANG, CUKUP,  KURANG): KURANG,
+    (BAIK,   KURANG, CUKUP,  CUKUP):  CUKUP,
+    (BAIK,   KURANG, CUKUP,  BAIK):   CUKUP,
+    (BAIK,   KURANG, BAIK,   KURANG): KURANG,
+    (BAIK,   KURANG, BAIK,   CUKUP):  CUKUP,
+    (BAIK,   KURANG, BAIK,   BAIK):   CUKUP,
+    (BAIK,   CUKUP,  KURANG, KURANG): KURANG,
+    (BAIK,   CUKUP,  KURANG, CUKUP):  CUKUP,
+    (BAIK,   CUKUP,  KURANG, BAIK):   CUKUP,
+    (BAIK,   CUKUP,  CUKUP,  KURANG): CUKUP,
+    (BAIK,   CUKUP,  CUKUP,  CUKUP):  CUKUP,
+    (BAIK,   CUKUP,  CUKUP,  BAIK):   BAIK,
+    (BAIK,   CUKUP,  BAIK,   KURANG): CUKUP,
+    (BAIK,   CUKUP,  BAIK,   CUKUP):  BAIK,
+    (BAIK,   CUKUP,  BAIK,   BAIK):   BAIK,
+    (BAIK,   BAIK,   KURANG, KURANG): KURANG,
+    (BAIK,   BAIK,   KURANG, CUKUP):  CUKUP,
+    (BAIK,   BAIK,   KURANG, BAIK):   CUKUP,
+    (BAIK,   BAIK,   CUKUP,  KURANG): CUKUP,
+    (BAIK,   BAIK,   CUKUP,  CUKUP):  BAIK,
+    (BAIK,   BAIK,   CUKUP,  BAIK):   BAIK,
+    (BAIK,   BAIK,   BAIK,   KURANG): CUKUP,
+    (BAIK,   BAIK,   BAIK,   CUKUP):  BAIK,
+    (BAIK,   BAIK,   BAIK,   BAIK):   BAIK,
+}
 
 
 def mu_output(z, mk, mc, mb):
@@ -85,15 +169,10 @@ def infer(ped, pro, kep, sos):
     ms = fuzzify_input(sos)
 
     out_mu = [0.0, 0.0, 0.0]
-    for i in range(3):
-        for j in range(3):
-            for k in range(3):
-                for l in range(3):
-                    alpha = min(mp[i], mr[j], mk[k], ms[l])
-                    if alpha > 0.0:
-                        cls = rule_output(i, j, k, l)
-                        if alpha > out_mu[cls]:
-                            out_mu[cls] = alpha
+    for (i, j, k, l), cls in RULES.items():
+        alpha = min(mp[i], mr[j], mk[k], ms[l])
+        if alpha > out_mu[cls]:
+            out_mu[cls] = alpha
 
     skor = defuzzify_centroid_integral(out_mu[0], out_mu[1], out_mu[2])
     if skor < 40.0:
@@ -107,6 +186,8 @@ def infer(ped, pro, kep, sos):
 
 
 def run_self_tests():
+    assert len(RULES) == 81, len(RULES)
+
     s, p, om = infer(112.0 / 45.0, 96.0 / 40.0, 76.0 / 30.0, 45.0 / 20.0)
     assert abs(s - 70.7168) < 0.01 and p == "Baik", (s, p, om)
 
