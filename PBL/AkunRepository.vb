@@ -58,9 +58,14 @@ End Class
 ''' </summary>
 Public Module AkunRepository
 
+    Public Const MinPasswordLength As Integer = 6
     Private ReadOnly inMemoryAccounts As New List(Of UserAccountModel)()
     Private isInitialized As Boolean = False
     Private columnChecked As Boolean = False
+
+    Private Const OfflineAdminHash As String = "pbkdf2$100000$SfvAc/qaAkIxyD4J/NFWEw==$2RrGmjIWlBEYYW3jQ8OEZ8tzck5DdzmGnrVWe9h5riM="
+    Private Const OfflineDosenHash As String = "pbkdf2$100000$OnYI48GJvYtI5+LCnP0Quw==$gG8d/itUmb8t+K3q1FKFUW9so2PVTI0aTRhbBwCab54="
+    Private Const OfflineMhsHash As String = "pbkdf2$100000$fw4DThGDicRk3Y1O13dwpw==$q6mqn7WV1Aj5byKhgcl6mHP2tb1LpLIA/xq31pi3zik="
 
     Private Sub EnsureColumnExists()
         If columnChecked Then Return
@@ -92,7 +97,7 @@ Public Module AkunRepository
             .Role = "admin",
             .Nama = "Admin",
             .Email = "admin@pnj.ac.id",
-            .PasswordHash = "admin123",
+            .PasswordHash = OfflineAdminHash,
             .ProdiId = 0,
             .Prodi = "Seluruh Jurusan"
         })
@@ -103,7 +108,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Anggi Mardiyono",
             .Email = "anggi.mardiyono@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "-",
@@ -115,7 +120,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Anita Hidayati",
             .Email = "anita.hidayati@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "0014088202",
@@ -127,7 +132,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Asep Taufik Muharram",
             .Email = "asep.taufik@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "0022037901",
@@ -139,7 +144,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Bambang Warsuta",
             .Email = "bambang.warsuta@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "0012057801",
@@ -151,7 +156,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Chairul Fikri",
             .Email = "chairul.fikri@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "0018098503",
@@ -163,7 +168,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Defiana Arnaldy",
             .Email = "defiana.arnaldy@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "0025118704",
@@ -175,7 +180,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Fajar Septian",
             .Email = "fajar.septian@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "-",
@@ -187,7 +192,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Iwan Sonjaya",
             .Email = "iwan.sonjaya@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "-",
@@ -199,7 +204,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Risna Sari",
             .Email = "risna.sari@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "-",
@@ -211,7 +216,7 @@ Public Module AkunRepository
             .Role = "dosen",
             .Nama = "Rizki Elisa Nalawati",
             .Email = "rizki.elisa@pnj.ac.id",
-            .PasswordHash = "dosen123",
+            .PasswordHash = OfflineDosenHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nidn = "-",
@@ -225,7 +230,7 @@ Public Module AkunRepository
             .Role = "mahasiswa",
             .Nama = "Muhammad Rahmat",
             .Email = "rahmat.ti@pnj.ac.id",
-            .PasswordHash = "mhs123",
+            .PasswordHash = OfflineMhsHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nim = "2207421035",
@@ -238,7 +243,7 @@ Public Module AkunRepository
             .Role = "mahasiswa",
             .Nama = "Ahmad Fauzi",
             .Email = "ahmad.fauzi@pnj.ac.id",
-            .PasswordHash = "mhs123",
+            .PasswordHash = OfflineMhsHash,
             .ProdiId = 2,
             .Prodi = "Teknik Multimedia dan Jaringan",
             .Nim = "2207421001",
@@ -251,7 +256,7 @@ Public Module AkunRepository
             .Role = "mahasiswa",
             .Nama = "Bima Arya Prasetya",
             .Email = "bima.arya@pnj.ac.id",
-            .PasswordHash = "mhs123",
+            .PasswordHash = OfflineMhsHash,
             .ProdiId = 3,
             .Prodi = "Teknik Multimedia Digital",
             .Nim = "2207421002",
@@ -264,7 +269,7 @@ Public Module AkunRepository
             .Role = "mahasiswa",
             .Nama = "Citra Kirana Lestari",
             .Email = "citra.lestari@pnj.ac.id",
-            .PasswordHash = "mhs123",
+            .PasswordHash = OfflineMhsHash,
             .ProdiId = 4,
             .Prodi = "Rekayasa Keamanan Siber",
             .Nim = "2207421003",
@@ -277,7 +282,7 @@ Public Module AkunRepository
             .Role = "mahasiswa",
             .Nama = "Dinda Ayu Rahmawati",
             .Email = "dinda.ayu@pnj.ac.id",
-            .PasswordHash = "mhs123",
+            .PasswordHash = OfflineMhsHash,
             .ProdiId = 1,
             .Prodi = "Teknik Informatika",
             .Nim = "2207421004",
@@ -384,7 +389,17 @@ Public Module AkunRepository
             Return False
         End If
 
-        acc.PasswordHash = ModKoneksi.HashSHA256(acc.PasswordHash.Trim())
+        Dim rawPassword As String = If(acc.PasswordHash, "").Trim()
+        If String.IsNullOrEmpty(rawPassword) Then
+            errorMsg = "Kata sandi wajib diisi."
+            Return False
+        End If
+        If rawPassword.Length < MinPasswordLength Then
+            errorMsg = $"Kata sandi terlalu pendek. Gunakan minimal {MinPasswordLength} karakter."
+            Return False
+        End If
+
+        Dim hashedPassword As String = ModKoneksi.HashPassword(rawPassword)
         acc.Kelas = If(acc.Kelas, "").Trim().ToUpper()
 
         If dbOnline Then
@@ -396,7 +411,7 @@ Public Module AkunRepository
                                 {"prodi_id", acc.ProdiId},
                                 {"name", acc.Nama},
                                 {"email", acc.Email},
-                                {"password", acc.PasswordHash},
+                                {"password", hashedPassword},
                                 {"role", acc.Role.ToLower()}
                             }
                             Dim sqlUser = "INSERT INTO users (study_program_id, name, email, password_hash, role) " &
@@ -454,6 +469,7 @@ Public Module AkunRepository
             acc.Id = If(inMemoryAccounts.Count > 0, inMemoryAccounts.Max(Function(a) a.Id) + 1, 17)
         End If
 
+        acc.PasswordHash = hashedPassword
         inMemoryAccounts.Add(acc)
         errorMsg = ""
         Return True
@@ -473,10 +489,13 @@ Public Module AkunRepository
             Return False
         End If
 
-        Dim updatePassword As Boolean = Not String.IsNullOrWhiteSpace(newPassword)
-        If updatePassword Then
-            acc.PasswordHash = ModKoneksi.HashSHA256(newPassword.Trim())
+        Dim trimmedPassword As String = If(newPassword, "").Trim()
+        Dim updatePassword As Boolean = Not String.IsNullOrEmpty(trimmedPassword)
+        If updatePassword AndAlso trimmedPassword.Length < MinPasswordLength Then
+            errorMsg = $"Kata sandi baru terlalu pendek. Gunakan minimal {MinPasswordLength} karakter."
+            Return False
         End If
+        Dim hashedPassword As String = If(updatePassword, ModKoneksi.HashPassword(trimmedPassword), acc.PasswordHash)
         acc.Kelas = If(acc.Kelas, "").Trim().ToUpper()
 
         If dbOnline Then
@@ -492,7 +511,7 @@ Public Module AkunRepository
                             }
                             Dim sqlUser As String
                             If updatePassword Then
-                                pUser.Add("password", acc.PasswordHash)
+                                pUser.Add("password", hashedPassword)
                                 sqlUser = "UPDATE users SET name = @name, email = @email, study_program_id = @prodi_id, password_hash = @password WHERE id = @id"
                             Else
                                 sqlUser = "UPDATE users SET name = @name, email = @email, study_program_id = @prodi_id WHERE id = @id"
@@ -545,6 +564,8 @@ Public Module AkunRepository
             End Try
         End If
 
+        If updatePassword Then acc.PasswordHash = hashedPassword
+
         Dim existing = inMemoryAccounts.FirstOrDefault(Function(a) a.Id = acc.Id)
         If existing IsNot Nothing Then
             existing.Nama = acc.Nama
@@ -574,6 +595,8 @@ Public Module AkunRepository
             Dim p As New Dictionary(Of String, Object) From {{"user_id", userId}}
             ModKoneksi.ExecuteNonQuery("UPDATE users SET is_deleted = 1 WHERE id = @user_id", p)
         Catch ex As Exception
+            errorMsg = "Gagal menonaktifkan akun di database: " & ex.Message
+            Return False
         End Try
 
         Dim target = inMemoryAccounts.FirstOrDefault(Function(a) a.Id = userId)
@@ -595,6 +618,8 @@ Public Module AkunRepository
             Dim p As New Dictionary(Of String, Object) From {{"user_id", userId}}
             ModKoneksi.ExecuteNonQuery("UPDATE users SET is_deleted = 0 WHERE id = @user_id", p)
         Catch ex As Exception
+            errorMsg = "Gagal memulihkan akun di database: " & ex.Message
+            Return False
         End Try
 
         Dim target = inMemoryAccounts.FirstOrDefault(Function(a) a.Id = userId)

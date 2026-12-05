@@ -49,6 +49,7 @@ Partial Class AkunModalForm
     Friend WithEvents cmbProdi As System.Windows.Forms.ComboBox
 
     ' Dynamic Role Panels
+    Friend WithEvents pnlGelarFields As System.Windows.Forms.Panel
     Friend WithEvents pnlDosenFields As System.Windows.Forms.Panel
     Friend WithEvents lblNidn As System.Windows.Forms.Label
     Friend WithEvents pnlNidnBox As System.Windows.Forms.Panel
@@ -80,15 +81,16 @@ Partial Class AkunModalForm
         txtNim = New TextBox()
         lblNim = New Label()
         pnlDosenFields = New Panel()
+        pnlNidnBox = New Panel()
+        txtNidn = New TextBox()
+        lblNidn = New Label()
+        pnlGelarFields = New Panel()
         pnlGelarBBox = New Panel()
         txtGelarBelakang = New TextBox()
         lblGelarBelakang = New Label()
         pnlGelarDBox = New Panel()
         txtGelarDepan = New TextBox()
         lblGelarDepan = New Label()
-        pnlNidnBox = New Panel()
-        txtNidn = New TextBox()
-        lblNidn = New Label()
         cmbProdi = New ComboBox()
         lblProdi = New Label()
         lblPasswordHint = New Label()
@@ -117,9 +119,10 @@ Partial Class AkunModalForm
         pnlAngkatanBox.SuspendLayout()
         pnlNimBox.SuspendLayout()
         pnlDosenFields.SuspendLayout()
+        pnlNidnBox.SuspendLayout()
+        pnlGelarFields.SuspendLayout()
         pnlGelarBBox.SuspendLayout()
         pnlGelarDBox.SuspendLayout()
-        pnlNidnBox.SuspendLayout()
         pnlPasswordBox.SuspendLayout()
         CType(picTogglePassword, ComponentModel.ISupportInitialize).BeginInit()
         pnlEmailBox.SuspendLayout()
@@ -153,6 +156,7 @@ Partial Class AkunModalForm
         pnlBody.Controls.Add(lblPassword)
         pnlBody.Controls.Add(pnlEmailBox)
         pnlBody.Controls.Add(lblEmail)
+        pnlBody.Controls.Add(pnlGelarFields)
         pnlBody.Controls.Add(pnlNamaBox)
         pnlBody.Controls.Add(lblNama)
         pnlBody.Controls.Add(cmbRole)
@@ -170,10 +174,10 @@ Partial Class AkunModalForm
         pnlMahasiswaFields.Controls.Add(lblAngkatan)
         pnlMahasiswaFields.Controls.Add(pnlNimBox)
         pnlMahasiswaFields.Controls.Add(lblNim)
-        pnlMahasiswaFields.Location = New Point(28, 386)
+        pnlMahasiswaFields.Location = New Point(28, 382)
         pnlMahasiswaFields.Name = "pnlMahasiswaFields"
         pnlMahasiswaFields.Size = New Size(488, 76)
-        pnlMahasiswaFields.TabIndex = 12
+        pnlMahasiswaFields.TabIndex = 13
         ' 
         ' pnlAngkatanBox
         ' 
@@ -239,28 +243,26 @@ Partial Class AkunModalForm
         lblNim.TabIndex = 0
         lblNim.Text = "NIM (NOMOR INDUK MAHASISWA) *"
         ' 
-        ' pnlDosenFields
+        ' pnlGelarFields
         ' 
-        pnlDosenFields.Controls.Add(pnlGelarBBox)
-        pnlDosenFields.Controls.Add(lblGelarBelakang)
-        pnlDosenFields.Controls.Add(pnlGelarDBox)
-        pnlDosenFields.Controls.Add(lblGelarDepan)
-        pnlDosenFields.Controls.Add(pnlNidnBox)
-        pnlDosenFields.Controls.Add(lblNidn)
-        pnlDosenFields.Location = New Point(28, 386)
-        pnlDosenFields.Name = "pnlDosenFields"
-        pnlDosenFields.Size = New Size(488, 140)
-        pnlDosenFields.TabIndex = 11
-        pnlDosenFields.Visible = False
+        pnlGelarFields.Controls.Add(pnlGelarBBox)
+        pnlGelarFields.Controls.Add(lblGelarBelakang)
+        pnlGelarFields.Controls.Add(pnlGelarDBox)
+        pnlGelarFields.Controls.Add(lblGelarDepan)
+        pnlGelarFields.Location = New Point(28, 148)
+        pnlGelarFields.Name = "pnlGelarFields"
+        pnlGelarFields.Size = New Size(488, 62)
+        pnlGelarFields.TabIndex = 4
+        pnlGelarFields.Visible = False
         ' 
         ' pnlGelarBBox
         ' 
         pnlGelarBBox.BackColor = Color.FromArgb(CByte(248), CByte(250), CByte(252))
         pnlGelarBBox.Controls.Add(txtGelarBelakang)
-        pnlGelarBBox.Location = New Point(256, 88)
+        pnlGelarBBox.Location = New Point(256, 20)
         pnlGelarBBox.Name = "pnlGelarBBox"
         pnlGelarBBox.Size = New Size(232, 38)
-        pnlGelarBBox.TabIndex = 5
+        pnlGelarBBox.TabIndex = 3
         ' 
         ' txtGelarBelakang
         ' 
@@ -279,20 +281,20 @@ Partial Class AkunModalForm
         lblGelarBelakang.AutoSize = True
         lblGelarBelakang.Font = New Font("Segoe UI Semibold", 8F, FontStyle.Bold)
         lblGelarBelakang.ForeColor = Color.FromArgb(CByte(71), CByte(85), CByte(105))
-        lblGelarBelakang.Location = New Point(256, 70)
+        lblGelarBelakang.Location = New Point(256, 2)
         lblGelarBelakang.Name = "lblGelarBelakang"
         lblGelarBelakang.Size = New Size(208, 19)
-        lblGelarBelakang.TabIndex = 4
+        lblGelarBelakang.TabIndex = 2
         lblGelarBelakang.Text = "GELAR BELAKANG (OPSIONAL)"
         ' 
         ' pnlGelarDBox
         ' 
         pnlGelarDBox.BackColor = Color.FromArgb(CByte(248), CByte(250), CByte(252))
         pnlGelarDBox.Controls.Add(txtGelarDepan)
-        pnlGelarDBox.Location = New Point(0, 88)
+        pnlGelarDBox.Location = New Point(0, 20)
         pnlGelarDBox.Name = "pnlGelarDBox"
         pnlGelarDBox.Size = New Size(240, 38)
-        pnlGelarDBox.TabIndex = 3
+        pnlGelarDBox.TabIndex = 1
         ' 
         ' txtGelarDepan
         ' 
@@ -311,17 +313,27 @@ Partial Class AkunModalForm
         lblGelarDepan.AutoSize = True
         lblGelarDepan.Font = New Font("Segoe UI Semibold", 8F, FontStyle.Bold)
         lblGelarDepan.ForeColor = Color.FromArgb(CByte(71), CByte(85), CByte(105))
-        lblGelarDepan.Location = New Point(0, 70)
+        lblGelarDepan.Location = New Point(0, 2)
         lblGelarDepan.Name = "lblGelarDepan"
         lblGelarDepan.Size = New Size(182, 19)
-        lblGelarDepan.TabIndex = 2
+        lblGelarDepan.TabIndex = 0
         lblGelarDepan.Text = "GELAR DEPAN (OPSIONAL)"
+        ' 
+        ' pnlDosenFields
+        ' 
+        pnlDosenFields.Controls.Add(pnlNidnBox)
+        pnlDosenFields.Controls.Add(lblNidn)
+        pnlDosenFields.Location = New Point(28, 382)
+        pnlDosenFields.Name = "pnlDosenFields"
+        pnlDosenFields.Size = New Size(488, 66)
+        pnlDosenFields.TabIndex = 12
+        pnlDosenFields.Visible = False
         ' 
         ' pnlNidnBox
         ' 
         pnlNidnBox.BackColor = Color.FromArgb(CByte(248), CByte(250), CByte(252))
         pnlNidnBox.Controls.Add(txtNidn)
-        pnlNidnBox.Location = New Point(0, 24)
+        pnlNidnBox.Location = New Point(0, 22)
         pnlNidnBox.Name = "pnlNidnBox"
         pnlNidnBox.Size = New Size(488, 38)
         pnlNidnBox.TabIndex = 1
@@ -343,7 +355,7 @@ Partial Class AkunModalForm
         lblNidn.AutoSize = True
         lblNidn.Font = New Font("Segoe UI Semibold", 8F, FontStyle.Bold)
         lblNidn.ForeColor = Color.FromArgb(CByte(71), CByte(85), CByte(105))
-        lblNidn.Location = New Point(0, 6)
+        lblNidn.Location = New Point(0, 4)
         lblNidn.Name = "lblNidn"
         lblNidn.Size = New Size(297, 19)
         lblNidn.TabIndex = 0
@@ -361,7 +373,7 @@ Partial Class AkunModalForm
         cmbProdi.Location = New Point(28, 336)
         cmbProdi.Name = "cmbProdi"
         cmbProdi.Size = New Size(488, 29)
-        cmbProdi.TabIndex = 10
+        cmbProdi.TabIndex = 11
         ' 
         ' lblProdi
         ' 
@@ -371,7 +383,7 @@ Partial Class AkunModalForm
         lblProdi.Location = New Point(28, 316)
         lblProdi.Name = "lblProdi"
         lblProdi.Size = New Size(132, 19)
-        lblProdi.TabIndex = 9
+        lblProdi.TabIndex = 10
         lblProdi.Text = "PROGRAM STUDI *"
         ' 
         ' lblPasswordHint
@@ -382,8 +394,8 @@ Partial Class AkunModalForm
         lblPasswordHint.Location = New Point(28, 290)
         lblPasswordHint.Name = "lblPasswordHint"
         lblPasswordHint.Size = New Size(116, 17)
-        lblPasswordHint.TabIndex = 8
-        lblPasswordHint.Text = "Minimal 4 karakter"
+        lblPasswordHint.TabIndex = 9
+        lblPasswordHint.Text = "Minimal 6 karakter"
         ' 
         ' pnlPasswordBox
         ' 
@@ -393,7 +405,7 @@ Partial Class AkunModalForm
         pnlPasswordBox.Location = New Point(28, 248)
         pnlPasswordBox.Name = "pnlPasswordBox"
         pnlPasswordBox.Size = New Size(488, 38)
-        pnlPasswordBox.TabIndex = 7
+        pnlPasswordBox.TabIndex = 8
         ' 
         ' picTogglePassword
         ' 
@@ -425,7 +437,7 @@ Partial Class AkunModalForm
         lblPassword.Location = New Point(28, 228)
         lblPassword.Name = "lblPassword"
         lblPassword.Size = New Size(98, 19)
-        lblPassword.TabIndex = 6
+        lblPassword.TabIndex = 7
         lblPassword.Text = "KATA SANDI *"
         ' 
         ' pnlEmailBox
@@ -435,7 +447,7 @@ Partial Class AkunModalForm
         pnlEmailBox.Location = New Point(28, 174)
         pnlEmailBox.Name = "pnlEmailBox"
         pnlEmailBox.Size = New Size(488, 38)
-        pnlEmailBox.TabIndex = 5
+        pnlEmailBox.TabIndex = 6
         ' 
         ' txtEmail
         ' 
@@ -457,7 +469,7 @@ Partial Class AkunModalForm
         lblEmail.Location = New Point(28, 154)
         lblEmail.Name = "lblEmail"
         lblEmail.Size = New Size(120, 19)
-        lblEmail.TabIndex = 4
+        lblEmail.TabIndex = 5
         lblEmail.Text = "EMAIL KAMPUS *"
         ' 
         ' pnlNamaBox
@@ -636,12 +648,14 @@ Partial Class AkunModalForm
         pnlNimBox.PerformLayout()
         pnlDosenFields.ResumeLayout(False)
         pnlDosenFields.PerformLayout()
+        pnlNidnBox.ResumeLayout(False)
+        pnlNidnBox.PerformLayout()
+        pnlGelarFields.ResumeLayout(False)
+        pnlGelarFields.PerformLayout()
         pnlGelarBBox.ResumeLayout(False)
         pnlGelarBBox.PerformLayout()
         pnlGelarDBox.ResumeLayout(False)
         pnlGelarDBox.PerformLayout()
-        pnlNidnBox.ResumeLayout(False)
-        pnlNidnBox.PerformLayout()
         pnlPasswordBox.ResumeLayout(False)
         pnlPasswordBox.PerformLayout()
         CType(picTogglePassword, ComponentModel.ISupportInitialize).EndInit()

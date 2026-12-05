@@ -89,7 +89,7 @@ Public Class AkunModalForm
             SelectProdiCombo(cmbProdi, targetAccount.ProdiId, targetAccount.Prodi)
 
             lblPassword.Text = "KATA SANDI (KOSONGKAN JIKA TIDAK DIUBAH)"
-            lblPasswordHint.Text = "Isi hanya bila Anda ingin mereset/mengganti kata sandi akun ini"
+            lblPasswordHint.Text = $"Opsional. Jika diisi, gunakan minimal {AkunRepository.MinPasswordLength} karakter"
             txtPassword.PlaceholderText = "Masukkan kata sandi baru (opsional)"
 
             If targetAccount.Role.ToLower() = "dosen" Then
@@ -189,7 +189,7 @@ Public Class AkunModalForm
             .Text = "MATA KULIAH & KELAS DIAMPU",
             .Font = New Font("Segoe UI Semibold", 8.5!, FontStyle.Bold),
             .ForeColor = colorDark,
-            .Location = New Point(0, 146),
+            .Location = New Point(0, 76),
             .AutoSize = True
         }
 
@@ -197,14 +197,14 @@ Public Class AkunModalForm
             .Text = "Tambahkan mata kuliah dan kelas yang diampu. Daftar ini otomatis muncul di halaman EDOM mahasiswa prodi terkait.",
             .Font = New Font("Segoe UI", 8.0!),
             .ForeColor = colorMuted,
-            .Location = New Point(0, 166),
+            .Location = New Point(0, 96),
             .Size = New Size(668, 22),
             .AutoSize = False
         }
 
         pnlMkForm = New Panel With {
             .BackColor = Color.FromArgb(248, 250, 252),
-            .Location = New Point(0, 194),
+            .Location = New Point(0, 124),
             .Size = New Size(668, 196)
         }
         AddHandler pnlMkForm.Paint, AddressOf pnlMkForm_Paint
@@ -414,7 +414,7 @@ Public Class AkunModalForm
             .Text = "",
             .Font = New Font("Segoe UI", 8.0!),
             .ForeColor = colorDanger,
-            .Location = New Point(0, 396),
+            .Location = New Point(0, 326),
             .Size = New Size(668, 20),
             .AutoSize = False,
             .Visible = False
@@ -424,13 +424,13 @@ Public Class AkunModalForm
             .Text = "Daftar Kelas Diampu (0)",
             .Font = New Font("Segoe UI Semibold", 8.5!, FontStyle.Bold),
             .ForeColor = colorDark,
-            .Location = New Point(0, 420),
+            .Location = New Point(0, 350),
             .AutoSize = True
         }
 
         pnlMkListContainer = New Panel With {
             .BackColor = Color.White,
-            .Location = New Point(0, 442),
+            .Location = New Point(0, 372),
             .Size = New Size(668, 198),
             .Padding = New Padding(1)
         }
@@ -497,7 +497,7 @@ Public Class AkunModalForm
         pnlDosenFields.Controls.AddRange(New Control() {
             lblMatkulSection, lblMatkulSubtitle, pnlMkForm, lblMkFeedback, lblMkListTitle, pnlMkListContainer
         })
-        pnlDosenFields.Height = 656
+        pnlDosenFields.Height = 586
 
         matkulSectionReady = True
     End Sub
@@ -881,8 +881,25 @@ Public Class AkunModalForm
 
     Private Sub UpdateRoleFieldVisibility()
         Dim isDosen As Boolean = (cmbRole.SelectedItem IsNot Nothing AndAlso cmbRole.SelectedItem.ToString() = "Dosen")
+        Dim offsetY As Integer = If(isDosen, 70, 0)
+
+        pnlBody.SuspendLayout()
+        ' Reset scroll offset before shifting coordinates so WinForms AutoScroll does not skew .Top values.
+        pnlBody.AutoScrollPosition = New Point(0, 0)
+
+        pnlGelarFields.Visible = isDosen
         pnlDosenFields.Visible = isDosen
         pnlMahasiswaFields.Visible = Not isDosen
+
+        lblEmail.Top = 154 + offsetY
+        pnlEmailBox.Top = 174 + offsetY
+        lblPassword.Top = 228 + offsetY
+        pnlPasswordBox.Top = 248 + offsetY
+        lblPasswordHint.Top = 290 + offsetY
+        lblProdi.Top = 316 + offsetY
+        cmbProdi.Top = 336 + offsetY
+        pnlDosenFields.Top = 382 + offsetY
+        pnlMahasiswaFields.Top = 382
 
         Dim screenArea = Screen.FromControl(If(Me.Owner, Me)).WorkingArea
         Dim targetW As Integer = If(isDosen, Math.Min(740, screenArea.Width - 48), 560)
@@ -896,6 +913,7 @@ Public Class AkunModalForm
         UpdateFieldWidths()
         ApplyRegions()
         PositionCloseButton()
+        pnlBody.ResumeLayout(True)
         Me.Invalidate()
     End Sub
 
@@ -934,15 +952,17 @@ Public Class AkunModalForm
             txtMhsKelas.Width = contentW - 24
         End If
 
-        pnlDosenFields.Width = contentW
-        pnlNidnBox.Width = contentW
-        txtNidn.Width = contentW - 24
+        pnlGelarFields.Width = contentW
         pnlGelarDBox.Width = halfW
         txtGelarDepan.Width = halfW - 24
         lblGelarBelakang.Left = halfW + 16
         pnlGelarBBox.Left = halfW + 16
         pnlGelarBBox.Width = rightW
         txtGelarBelakang.Width = rightW - 24
+
+        pnlDosenFields.Width = contentW
+        pnlNidnBox.Width = contentW
+        txtNidn.Width = contentW - 24
 
         If matkulSectionReady Then
             lblMatkulSubtitle.Width = contentW
@@ -1150,7 +1170,7 @@ Public Class AkunModalForm
         Dim roleStr = If(cmbRole.SelectedItem IsNot Nothing, cmbRole.SelectedItem.ToString().ToLower(), "mahasiswa")
         Dim nama = txtNama.Text.Trim()
         Dim email = txtEmail.Text.Trim()
-        Dim password = txtPassword.Text
+        Dim password = txtPassword.Text.Trim()
         Dim selectedProdi = TryCast(cmbProdi.SelectedItem, StudyProgramOption)
         Dim prodiName = If(selectedProdi IsNot Nothing, selectedProdi.Name, If(cmbProdi.SelectedItem IsNot Nothing, cmbProdi.SelectedItem.ToString(), "Teknik Informatika"))
         Dim prodiId = If(selectedProdi IsNot Nothing, selectedProdi.Id, AkunRepository.GetProdiId(prodiName))
@@ -1171,19 +1191,19 @@ Public Class AkunModalForm
 
         ' Validasi Kata Sandi
         If Not isEditMode Then
-            If String.IsNullOrWhiteSpace(password) Then
+            If String.IsNullOrEmpty(password) Then
                 MessageBox.Show("Kata sandi awal wajib diisi untuk akun baru.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 txtPassword.Focus()
                 Return
             End If
-            If password.Length < 4 Then
-                MessageBox.Show("Kata sandi terlalu pendek. Gunakan minimal 4 karakter.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            If password.Length < AkunRepository.MinPasswordLength Then
+                MessageBox.Show($"Kata sandi terlalu pendek. Gunakan minimal {AkunRepository.MinPasswordLength} karakter.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 txtPassword.Focus()
                 Return
             End If
         Else
-            If Not String.IsNullOrWhiteSpace(password) AndAlso password.Length < 4 Then
-                MessageBox.Show("Kata sandi baru terlalu pendek. Gunakan minimal 4 karakter.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            If Not String.IsNullOrEmpty(password) AndAlso password.Length < AkunRepository.MinPasswordLength Then
+                MessageBox.Show($"Kata sandi baru terlalu pendek. Gunakan minimal {AkunRepository.MinPasswordLength} karakter.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 txtPassword.Focus()
                 Return
             End If
@@ -1275,7 +1295,7 @@ Public Class AkunModalForm
             btnSimpan.Text = "Simpan Perubahan"
             txtPassword.Clear()
             lblPassword.Text = "KATA SANDI (KOSONGKAN JIKA TIDAK DIUBAH)"
-            lblPasswordHint.Text = "Isi hanya bila Anda ingin mereset/mengganti kata sandi akun ini"
+            lblPasswordHint.Text = $"Opsional. Jika diisi, gunakan minimal {AkunRepository.MinPasswordLength} karakter"
             txtPassword.PlaceholderText = "Masukkan kata sandi baru (opsional)"
 
             Dim mkInfo As String = ""
