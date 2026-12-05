@@ -59,7 +59,7 @@ CREATE TABLE edom_settings (
 
 -- Tabel Soal Kuisioner EDOM Dinamis
 CREATE TABLE IF NOT EXISTS edom_questions (
-    id BIGINT PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nomor INT NOT NULL,
     kategori_index INT NOT NULL,
     kategori_judul VARCHAR(100) NOT NULL,
@@ -109,19 +109,19 @@ INSERT INTO study_programs (id, code, name) VALUES
 -- Mahasiswa TMJ: ahmad.fauzi@pnj.ac.id     | Kata Sandi: mhs123
 
 INSERT INTO users (id, study_program_id, name, email, password_hash, role) VALUES
-(1, NULL, 'Admin', 'admin@pnj.ac.id', SHA2('admin123', 256), 'admin'),
-(2, 1, 'Bambang Warsuta', 'bambang.warsuta@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(3, 1, 'Muhammad Rahmat', 'rahmat.ti@pnj.ac.id', SHA2('mhs123', 256), 'mahasiswa'),
-(4, 1, 'Anita Hidayati', 'anita.hidayati@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(5, 2, 'Ahmad Fauzi', 'ahmad.fauzi@pnj.ac.id', SHA2('mhs123', 256), 'mahasiswa'),
-(6, 1, 'Asep Taufik Muharram', 'asep.taufik@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(7, 1, 'Chairul Fikri', 'chairul.fikri@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(8, 1, 'Defiana Arnaldy', 'defiana.arnaldy@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(12, 1, 'Anggi Mardiyono', 'anggi.mardiyono@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(13, 1, 'Fajar Septian', 'fajar.septian@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(14, 1, 'Iwan Sonjaya', 'iwan.sonjaya@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(15, 1, 'Risna Sari', 'risna.sari@pnj.ac.id', SHA2('dosen123', 256), 'dosen'),
-(16, 1, 'Rizki Elisa Nalawati', 'rizki.elisa@pnj.ac.id', SHA2('dosen123', 256), 'dosen');
+(1, NULL, 'Admin', 'admin@pnj.ac.id', 'pbkdf2$100000$bOofwVfaK+xLXO7Q4SROIg==$xJRrCsGmzDZvBbzr+iwOfLp+4CFRs9M7Ro4VzqkMmz8=', 'admin'),
+(2, 1, 'Bambang Warsuta', 'bambang.warsuta@pnj.ac.id', 'pbkdf2$100000$UUuqCEaBroTsPALqDv415g==$FEOyU51rglIN1A0EVim1UknKo5mPdJ55F3gNOiR7O2Q=', 'dosen'),
+(3, 1, 'Muhammad Rahmat', 'rahmat.ti@pnj.ac.id', 'pbkdf2$100000$ZIRsENXgzvfIzoHNOruy3Q==$7bil952IHtPz6uI0yP+IchriNpBfW4NLPv6xC6VzWiI=', 'mahasiswa'),
+(4, 1, 'Anita Hidayati', 'anita.hidayati@pnj.ac.id', 'pbkdf2$100000$vsekor3Mil2bfo/tEP6YhA==$hlWmz+StKyOItbe7Opm3GRc6dCDbEF7t7MiIGVTrZtA=', 'dosen'),
+(5, 2, 'Ahmad Fauzi', 'ahmad.fauzi@pnj.ac.id', 'pbkdf2$100000$XtWhgvsormyiGg6iHjDNFg==$txCjHrfvfGeOVQKjIpz2z7G85ZGQrzXaGonUiG34kA4=', 'mahasiswa'),
+(6, 1, 'Asep Taufik Muharram', 'asep.taufik@pnj.ac.id', 'pbkdf2$100000$uxJVsLqqFE5QUQ8I0Xe6EA==$57Zwhff/19GhXh36FlExk4zxzut2xU73wx3OL6zqzBk=', 'dosen'),
+(7, 1, 'Chairul Fikri', 'chairul.fikri@pnj.ac.id', 'pbkdf2$100000$eHi5EjXUCsttyTLGawRyfw==$sy7XOSAse6qlrvZrVyiFCvTq3ydxsMwoXkD+lrCv3fQ=', 'dosen'),
+(8, 1, 'Defiana Arnaldy', 'defiana.arnaldy@pnj.ac.id', 'pbkdf2$100000$IHaExqPXfLhiG339n3HU3w==$2mUT8Q9vANSfkP7BgeZVv5HfQ6+GFz800w/vP/B4koA=', 'dosen'),
+(12, 1, 'Anggi Mardiyono', 'anggi.mardiyono@pnj.ac.id', 'pbkdf2$100000$PJIFBv2hHIwyNoFgBYzfRg==$yibGtSVvVwr/wCYewgvylWNx6grZg8UZcAQPPh1a608=', 'dosen'),
+(13, 1, 'Fajar Septian', 'fajar.septian@pnj.ac.id', 'pbkdf2$100000$AgX+yNHdlteSu4sz3KDEJQ==$8tlORVFYetK2fsVkSTuBnYjkXEdFqxcYU7diDkVg1ls=', 'dosen'),
+(14, 1, 'Iwan Sonjaya', 'iwan.sonjaya@pnj.ac.id', 'pbkdf2$100000$7MFi8JM+4Uei84bGBaI8+g==$Tg1ULSBhSp16eI/eR3Ec5j/S8+BNczrfu6+SBrjdB+I=', 'dosen'),
+(15, 1, 'Risna Sari', 'risna.sari@pnj.ac.id', 'pbkdf2$100000$QAuaDTRgYGI/d4nTWIoM6Q==$B5QaPPqNm1g4eu0QWixau00dpsKLuXfEoqmkeKmp8Xg=', 'dosen'),
+(16, 1, 'Rizki Elisa Nalawati', 'rizki.elisa@pnj.ac.id', 'pbkdf2$100000$ps78YAhr6cRghyKho21Ipg==$WdvtkTGRUoLJLZyjWmkUzkLo/PumKCExGTUrZ0VYexc=', 'dosen');
 
 INSERT INTO dosen_profiles (user_id, nidn, gelar_depan, gelar_belakang) VALUES
 (2, '0012057801', 'Dr.', 'S.Kom., M.T.'),
@@ -181,77 +181,4 @@ INSERT INTO edom_questions (id, nomor, kategori_index, kategori_judul, teks, is_
 (25, 2, 4, '4. Kompetensi Sosial', 'Kemampuan menerima kritik, saran, dan pendapat dari mahasiswa', 1),
 (26, 3, 4, '4. Kompetensi Sosial', 'Mengenal dengan baik mahasiswa yang mengikuti kuliahnya', 1),
 (27, 4, 4, '4. Kompetensi Sosial', 'Toleransi terhadap keberagaman mahasiswa', 1);
-
--- Alternatif: Skrip Microsoft SQL Server (T-SQL / SSMS)
-/*
-IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'edom_pbl')
-BEGIN
-    CREATE DATABASE edom_pbl;
-END
-GO
-
-USE edom_pbl;
-GO
-
-IF OBJECT_ID('mahasiswa_profiles', 'U') IS NOT NULL DROP TABLE mahasiswa_profiles;
-IF OBJECT_ID('dosen_profiles', 'U') IS NOT NULL DROP TABLE dosen_profiles;
-IF OBJECT_ID('edom_settings', 'U') IS NOT NULL DROP TABLE edom_settings;
-IF OBJECT_ID('users', 'U') IS NOT NULL DROP TABLE users;
-IF OBJECT_ID('study_programs', 'U') IS NOT NULL DROP TABLE study_programs;
-GO
-
-CREATE TABLE study_programs (
-    id INT PRIMARY KEY,
-    code VARCHAR(10) NOT NULL UNIQUE,
-    name VARCHAR(100) NOT NULL
-);
-
-CREATE TABLE users (
-    id BIGINT PRIMARY KEY,
-    study_program_id INT NULL FOREIGN KEY REFERENCES study_programs(id),
-    name VARCHAR(150) NOT NULL,
-    email VARCHAR(100) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    role VARCHAR(20) NOT NULL,
-    is_deleted BIT NOT NULL DEFAULT 0
-);
-
-CREATE TABLE dosen_profiles (
-    user_id BIGINT PRIMARY KEY FOREIGN KEY REFERENCES users(id),
-    nidn VARCHAR(20) NOT NULL,
-    gelar_depan VARCHAR(20) NULL,
-    gelar_belakang VARCHAR(50) NULL
-);
-
-CREATE TABLE mahasiswa_profiles (
-    user_id BIGINT PRIMARY KEY FOREIGN KEY REFERENCES users(id),
-    nim VARCHAR(20) NOT NULL,
-    angkatan INT NOT NULL
-);
-
-CREATE TABLE edom_settings (
-    study_program_id INT PRIMARY KEY FOREIGN KEY REFERENCES study_programs(id) ON DELETE CASCADE,
-    is_locked BIT NOT NULL DEFAULT 0,
-    updated_at DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-);
-GO
-
-INSERT INTO study_programs (id, code, name) VALUES
-(1, 'TI',  'Teknik Informatika'),
-(2, 'TMJ', 'Teknik Multimedia dan Jaringan'),
-(3, 'TMD', 'Teknik Multimedia Digital'),
-(4, 'RKS', 'Rekayasa Keamanan Siber');
-
-INSERT INTO users (id, study_program_id, name, email, password_hash, role) VALUES
-(1, 1, 'Admin TI PNJ', 'admin.ti@pnj.ac.id', 'admin123', 'admin'),
-(2, 1, 'Bambang Warsuta', 'bambang.warsuta@pnj.ac.id', 'dosen123', 'dosen'),
-(3, 1, 'Muhammad Rahmat', 'rahmat.ti@pnj.ac.id', 'mhs123', 'mahasiswa');
-
-INSERT INTO dosen_profiles (user_id, nidn, gelar_depan, gelar_belakang) VALUES
-(2, '0012057801', 'Dr.', 'S.Kom., M.T.');
-
-INSERT INTO mahasiswa_profiles (user_id, nim, angkatan) VALUES
-(3, '2207421035', 2022);
-GO
-*/
 

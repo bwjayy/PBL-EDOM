@@ -16,11 +16,11 @@ Aplikasi Desktop berbasis **Visual Basic .NET (.NET 8 Windows Forms)** untuk pen
 ##  Cara Menjalankan Proyek
 
 ### 1. Setup Database (XAMPP / MySQL)
-Jika database sudah berisi data, jangan impor ulang skrip setup karena skrip tersebut membuat ulang tabel. Jalankan `edom_lock_migration.sql` sekali pada database `edom_pbl` untuk menambahkan pengaturan kunci EDOM tanpa menghapus data.
+Berkas `database_edom.sql` di direktori utama membuat seluruh tabel yang dibutuhkan (`users`, `edom_settings`, `edom_questions`, `course_offerings`, `edom_answers`) beserta akun contoh. Jika database `edom_pbl` sudah berisi data produksi atau data pengujian yang ingin dipertahankan, jangan impor ulang `database_edom.sql` karena skrip ini menghapus dan membuat ulang tabel.
 
 1. Buka **XAMPP Control Panel** dan jalankan modul **MySQL** (dan Apache jika memakai phpMyAdmin).
 2. Buka **phpMyAdmin** di browser (`http://localhost/phpmyadmin`).
-3. Pilih menu **Import**, lalu pilih berkas `config.sql` yang ada di direktori utama repositori ini.
+3. Pilih menu **Import**, lalu pilih berkas `database_edom.sql` yang ada di direktori utama repositori ini.
 4. Klik tombol **Import** di bagian bawah. Database `edom_pbl` dan seluruh tabel serta data testing akan otomatis terbuat.
 
 > Catatan: Secara default aplikasi diarahkan ke port MySQL lokal. Jika port MySQL Anda diubah (misalnya 3307), pengaturan port dapat disesuaikan pada berkas `PBL/ModKoneksi.vb`.

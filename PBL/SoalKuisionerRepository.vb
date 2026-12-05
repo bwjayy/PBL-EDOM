@@ -1,4 +1,5 @@
 Imports System.Data
+Imports System.Data.Common
 Imports System.Linq
 
 Public Class SoalKuisionerModel
@@ -66,7 +67,7 @@ Public Module SoalKuisionerRepository
         Try
             Dim sqlCreateTable As String =
                 "CREATE TABLE IF NOT EXISTS edom_questions (" &
-                "    id BIGINT PRIMARY KEY, " &
+                "    id BIGINT AUTO_INCREMENT PRIMARY KEY, " &
                 "    nomor INT NOT NULL, " &
                 "    kategori_index INT NOT NULL, " &
                 "    kategori_judul VARCHAR(100) NOT NULL, " &
@@ -74,6 +75,12 @@ Public Module SoalKuisionerRepository
                 "    is_active TINYINT(1) NOT NULL DEFAULT 1" &
                 ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
             ModKoneksi.ExecuteNonQuery(sqlCreateTable)
+
+            Dim extraObj = ModKoneksi.ExecuteScalar(
+                "SELECT EXTRA FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'edom_questions' AND COLUMN_NAME = 'id'")
+            If extraObj IsNot Nothing AndAlso Not extraObj.ToString().ToLowerInvariant().Contains("auto_increment") Then
+                ModKoneksi.ExecuteNonQuery("ALTER TABLE edom_questions MODIFY id BIGINT NOT NULL AUTO_INCREMENT")
+            End If
         Catch
         End Try
         tableChecked = True
@@ -185,9 +192,6 @@ Public Module SoalKuisionerRepository
                               "VALUES (@id, @nomor, @kategori_index, @kategori_judul, @teks, @is_active)"
                     ModKoneksi.ExecuteNonQuery(sql, p)
                 Next
-            Else
-                ' Pastikan penomoran per-kategori rapi (migrasi data terdahulu jika nomor masih bersambung)
-                ResequenceAllCategories()
             End If
         Catch
         End Try
@@ -195,33 +199,36 @@ Public Module SoalKuisionerRepository
         isInitialized = True
     End Sub
 
-    ''' <summary>
-    ''' Mengurutkan ulang nomor soal secara berurutan (1, 2, 3...) khusus di dalam satu kategori.
-    ''' </summary>
     Public Sub ResequenceCategory(kategoriIndex As Integer)
         Try
-            Dim sql = "SELECT id FROM edom_questions WHERE kategori_index = @kategori_index ORDER BY nomor ASC, id ASC"
+            Dim sql = "SELECT id, nomor FROM edom_questions WHERE kategori_index = @kategori_index ORDER BY nomor ASC, id ASC"
             Dim pKat As New Dictionary(Of String, Object) From {{"kategori_index", kategoriIndex}}
             Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql, pKat)
             If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
                 Dim curNo As Integer = 1
-                For Each r As DataRow In dt.Rows
-                    Dim qId = Convert.ToInt64(r("id"))
-                    Dim pUpd As New Dictionary(Of String, Object) From {
-                        {"id", qId},
-                        {"nomor", curNo}
-                    }
-                    ModKoneksi.ExecuteNonQuery("UPDATE edom_questions SET nomor = @nomor WHERE id = @id", pUpd)
-                    Dim mem = inMemorySoal.FirstOrDefault(Function(s) s.Id = qId)
-                    If mem IsNot Nothing Then mem.Nomor = curNo
-                    curNo += 1
-                Next
+                Using conn As DbConnection = ModKoneksi.OpenConnection()
+                    For Each r As DataRow In dt.Rows
+                        Dim qId = Convert.ToInt64(r("id"))
+                        Dim existingNo = Convert.ToInt32(r("nomor"))
+                        If existingNo <> curNo Then
+                            Dim pUpd As New Dictionary(Of String, Object) From {
+                                {"id", qId},
+                                {"nomor", curNo}
+                            }
+                            Using cmd As DbCommand = ModKoneksi.CreateCommand("UPDATE edom_questions SET nomor = @nomor WHERE id = @id", conn, pUpd)
+                                cmd.ExecuteNonQuery()
+                            End Using
+                        End If
+                        Dim mem = inMemorySoal.FirstOrDefault(Function(s) s.Id = qId)
+                        If mem IsNot Nothing Then mem.Nomor = curNo
+                        curNo += 1
+                    Next
+                End Using
                 Return
             End If
         Catch
         End Try
 
-        ' Fallback in-memory
         Dim memList = inMemorySoal.Where(Function(s) s.KategoriIndex = kategoriIndex).OrderBy(Function(s) s.Nomor).ThenBy(Function(s) s.Id).ToList()
         Dim noIdx As Integer = 1
         For Each item In memList
@@ -291,37 +298,29 @@ Public Module SoalKuisionerRepository
         End If
         soal.KategoriJudul = GetKategoriTitle(soal.KategoriIndex)
 
-        ' Nomor otomatis mengikuti urutan soal pada kategori terpilih
         soal.Nomor = GetNextNomor(soal.KategoriIndex)
 
-        Dim newId As Long = 1
         Try
-            Dim maxObj = ModKoneksi.ExecuteScalar("SELECT COALESCE(MAX(id), 0) + 1 FROM edom_questions")
-            If maxObj IsNot Nothing AndAlso Not IsDBNull(maxObj) Then
-                newId = Convert.ToInt64(maxObj)
-            End If
-        Catch
-            If inMemorySoal.Count > 0 Then
-                newId = inMemorySoal.Max(Function(s) s.Id) + 1
-            Else
-                newId = 1
-            End If
-        End Try
-        soal.Id = newId
-
-        Try
-            Dim p As New Dictionary(Of String, Object) From {
-                {"id", soal.Id},
-                {"nomor", soal.Nomor},
-                {"kategori_index", soal.KategoriIndex},
-                {"kategori_judul", soal.KategoriJudul},
-                {"teks", soal.Teks.Trim()},
-                {"is_active", If(soal.IsActive, 1, 0)}
-            }
-            Dim sql = "INSERT INTO edom_questions (id, nomor, kategori_index, kategori_judul, teks, is_active) " &
-                      "VALUES (@id, @nomor, @kategori_index, @kategori_judul, @teks, @is_active)"
-            ModKoneksi.ExecuteNonQuery(sql, p)
-        Catch
+            Using conn As DbConnection = ModKoneksi.OpenConnection()
+                Dim p As New Dictionary(Of String, Object) From {
+                    {"nomor", soal.Nomor},
+                    {"kategori_index", soal.KategoriIndex},
+                    {"kategori_judul", soal.KategoriJudul},
+                    {"teks", soal.Teks.Trim()},
+                    {"is_active", If(soal.IsActive, 1, 0)}
+                }
+                Dim sql = "INSERT INTO edom_questions (nomor, kategori_index, kategori_judul, teks, is_active) " &
+                          "VALUES (@nomor, @kategori_index, @kategori_judul, @teks, @is_active)"
+                Using cmd As DbCommand = ModKoneksi.CreateCommand(sql, conn, p)
+                    cmd.ExecuteNonQuery()
+                End Using
+                Using cmdId As DbCommand = ModKoneksi.CreateCommand("SELECT LAST_INSERT_ID()", conn)
+                    soal.Id = Convert.ToInt64(cmdId.ExecuteScalar())
+                End Using
+            End Using
+        Catch ex As Exception
+            errorMsg = "Gagal menyimpan soal ke database: " & ex.Message
+            Return False
         End Try
 
         inMemorySoal.Add(soal)
@@ -347,7 +346,6 @@ Public Module SoalKuisionerRepository
         End If
         soal.KategoriJudul = GetKategoriTitle(soal.KategoriIndex)
 
-        ' Cek jika kategori berubah, nomor disesuaikan ke urutan kategori baru
         Dim oldSoal = GetAllSoal().FirstOrDefault(Function(s) s.Id = soal.Id)
         Dim oldKat As Integer = If(oldSoal IsNot Nothing, oldSoal.KategoriIndex, soal.KategoriIndex)
         If oldKat <> soal.KategoriIndex Then
@@ -366,7 +364,9 @@ Public Module SoalKuisionerRepository
             Dim sql = "UPDATE edom_questions SET nomor = @nomor, kategori_index = @kategori_index, " &
                       "kategori_judul = @kategori_judul, teks = @teks, is_active = @is_active WHERE id = @id"
             ModKoneksi.ExecuteNonQuery(sql, p)
-        Catch
+        Catch ex As Exception
+            errorMsg = "Gagal memperbarui soal di database: " & ex.Message
+            Return False
         End Try
 
         Dim existing = inMemorySoal.FirstOrDefault(Function(s) s.Id = soal.Id)
@@ -400,7 +400,9 @@ Public Module SoalKuisionerRepository
         Try
             Dim p As New Dictionary(Of String, Object) From {{"id", id}}
             ModKoneksi.ExecuteNonQuery("DELETE FROM edom_questions WHERE id = @id", p)
-        Catch
+        Catch ex As Exception
+            errorMsg = "Gagal menghapus soal dari database: " & ex.Message
+            Return False
         End Try
 
         Dim existing = inMemorySoal.FirstOrDefault(Function(s) s.Id = id)
@@ -408,7 +410,6 @@ Public Module SoalKuisionerRepository
             inMemorySoal.Remove(existing)
         End If
 
-        ' Rapikan kembali nomor urutan di kategori terkait
         ResequenceCategory(katIdx)
 
         errorMsg = ""
@@ -437,7 +438,9 @@ Public Module SoalKuisionerRepository
                 {"is_active", If(newStatus, 1, 0)}
             }
             ModKoneksi.ExecuteNonQuery("UPDATE edom_questions SET is_active = @is_active WHERE id = @id", p)
-        Catch
+        Catch ex As Exception
+            errorMsg = "Gagal mengubah status soal di database: " & ex.Message
+            Return False
         End Try
 
         Dim mem = inMemorySoal.FirstOrDefault(Function(s) s.Id = id)

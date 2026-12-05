@@ -446,9 +446,19 @@ Public Class AdminDashboardForm
         dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colStatusEdom", .HeaderText = "STATUS EDOM", .Width = 110, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
 
         Try
+            EdomEvaluationRepository.EnsureTablesReady()
             Dim sql As String =
                 "SELECT u.id, u.name, mp.nim, mp.angkatan, u.email, " &
-                "       COALESCE(sp.name, 'Umum') AS prodi_name " &
+                "       COALESCE(sp.name, 'Umum') AS prodi_name, " &
+                "       (SELECT COUNT(*) FROM course_offerings co " &
+                "        WHERE co.study_program_id = u.study_program_id " &
+                "          AND co.semester = '2026/2027 Ganjil') AS total_mk, " &
+                "       (SELECT COUNT(DISTINCT a.offering_id) " &
+                "        FROM edom_answers a " &
+                "        INNER JOIN course_offerings co ON co.id = a.offering_id " &
+                "        WHERE a.mahasiswa_id = u.id " &
+                "          AND co.study_program_id = u.study_program_id " &
+                "          AND co.semester = '2026/2027 Ganjil') AS terisi_mk " &
                 "FROM users u " &
                 "INNER JOIN mahasiswa_profiles mp ON u.id = mp.user_id " &
                 "LEFT JOIN study_programs sp ON u.study_program_id = sp.id " &
@@ -464,7 +474,19 @@ Public Class AdminDashboardForm
                     Dim nama As String = r("name").ToString()
                     Dim email As String = r("email").ToString()
                     Dim prodi As String = r("prodi_name").ToString()
-                    dgvAdminData.Rows.Add(no, nim, nama, prodi, angkatan, email, "Selesai")
+                    Dim totalMk As Integer = If(IsDBNull(r("total_mk")), 0, Convert.ToInt32(r("total_mk")))
+                    Dim terisiMk As Integer = If(IsDBNull(r("terisi_mk")), 0, Convert.ToInt32(r("terisi_mk")))
+                    Dim statusEdom As String
+                    If totalMk = 0 Then
+                        statusEdom = "Belum Ada MK"
+                    ElseIf terisiMk >= totalMk Then
+                        statusEdom = "Selesai"
+                    ElseIf terisiMk > 0 Then
+                        statusEdom = "Belum Lengkap"
+                    Else
+                        statusEdom = "Belum Mengisi"
+                    End If
+                    dgvAdminData.Rows.Add(no, nim, nama, prodi, angkatan, email, statusEdom)
                     no += 1
                 Next
                 lblKpi2Value.Text = dt.Rows.Count.ToString() & " Mahasiswa"
@@ -498,6 +520,7 @@ Public Class AdminDashboardForm
             selectedProdi = cmbFilterProdi.SelectedItem.ToString().Trim().ToLower()
         End If
 
+        Dim visibleNo As Integer = 1
         For Each row As DataGridViewRow In dgvAdminData.Rows
             Dim matchSearch As Boolean = String.IsNullOrEmpty(q)
             Dim matchProdi As Boolean = String.IsNullOrEmpty(selectedProdi)
@@ -518,6 +541,10 @@ Public Class AdminDashboardForm
             End If
 
             row.Visible = matchSearch AndAlso matchProdi
+            If row.Visible Then
+                row.Cells(0).Value = visibleNo
+                visibleNo += 1
+            End If
         Next
     End Sub
 
@@ -998,6 +1025,7 @@ Public Class AdminDashboardForm
             selectedProdi = cmbAkunFilterProdi.SelectedItem.ToString().Trim().ToLower()
         End If
 
+        Dim visibleNo As Integer = 1
         For Each row As DataGridViewRow In dgvAkun.Rows
             Dim acc = TryCast(row.Tag, UserAccountModel)
             If acc Is Nothing Then Continue For
@@ -1024,6 +1052,10 @@ Public Class AdminDashboardForm
                                          acc.Identitas.ToLower().Contains(q)
 
             row.Visible = matchRole AndAlso matchProdi AndAlso matchSearch
+            If row.Visible Then
+                row.Cells(0).Value = visibleNo
+                visibleNo += 1
+            End If
         Next
     End Sub
 
@@ -1449,6 +1481,7 @@ Public Class AdminDashboardForm
         dgvSoal.CurrentCell = Nothing
         Dim q As String = If(txtSoalSearch IsNot Nothing, txtSoalSearch.Text.Trim().ToLower(), "")
 
+        Dim visibleNo As Integer = 1
         For Each row As DataGridViewRow In dgvSoal.Rows
             Dim s = TryCast(row.Tag, SoalKuisionerModel)
             If s Is Nothing Then Continue For
@@ -1460,6 +1493,10 @@ Public Class AdminDashboardForm
                                          s.Nomor.ToString().Contains(q)
 
             row.Visible = matchCat AndAlso matchSearch
+            If row.Visible Then
+                row.Cells(0).Value = visibleNo
+                visibleNo += 1
+            End If
         Next
     End Sub
 
