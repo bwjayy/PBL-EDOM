@@ -450,8 +450,8 @@ Public Module EdomEvaluationRepository
         If answers Is Nothing OrElse answers.Count = 0 Then Throw New InvalidOperationException("Daftar jawaban kosong.")
 
         For Each ans In answers
-            If ans.Nilai < 1 OrElse ans.Nilai > 3 Then
-                Throw New ArgumentOutOfRangeException("nilai", "Setiap jawaban harus bernilai 1, 2, atau 3.")
+            If ans.Nilai < 1 OrElse ans.Nilai > 5 Then
+                Throw New ArgumentOutOfRangeException("nilai", "Setiap jawaban harus bernilai 1 sampai 5.")
             End If
             If ans.KategoriIndex < 1 OrElse ans.KategoriIndex > 4 Then
                 Throw New ArgumentOutOfRangeException("kategori_index", "Kategori soal harus berada pada rentang 1 sampai 4.")

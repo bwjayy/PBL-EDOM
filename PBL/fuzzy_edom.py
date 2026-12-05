@@ -22,11 +22,11 @@ def mf_triangle(x, a, b, c):
 
 
 def fuzzify_input(x):
-    # Normalized [1.0, 3.0] scale stays invariant when question counts change via CRUD.
+    # Normalized [1.0, 5.0] scale keeps membership invariant when question counts change via CRUD.
     return [
-        mf_trapezoid(x, 1.0, 1.0, 4.0 / 3.0, 2.0),
-        mf_triangle(x, 4.0 / 3.0, 2.0, 8.0 / 3.0),
-        mf_trapezoid(x, 2.0, 8.0 / 3.0, 3.0, 3.0),
+        mf_trapezoid(x, 1.0, 1.0, 2.0, 3.0),
+        mf_triangle(x, 2.0, 3.0, 4.0),
+        mf_trapezoid(x, 3.0, 4.0, 5.0, 5.0),
     ]
 
 
@@ -160,8 +160,8 @@ def defuzzify_centroid_integral(mk, mc, mb):
 
 def infer(ped, pro, kep, sos):
     for name, val in (("pedagogik", ped), ("profesional", pro), ("kepribadian", kep), ("sosial", sos)):
-        if not (1.0 <= val <= 3.0):
-            raise ValueError(f"Input {name} harus berada pada rentang [1.0, 3.0], diterima: {val}")
+        if not (1.0 <= val <= 5.0):
+            raise ValueError(f"Input {name} harus berada pada rentang [1.0, 5.0], diterima: {val}")
 
     mp = fuzzify_input(ped)
     mr = fuzzify_input(pro)
@@ -188,29 +188,36 @@ def infer(ped, pro, kep, sos):
 def run_self_tests():
     assert len(RULES) == 81, len(RULES)
 
-    s, p, om = infer(112.0 / 45.0, 96.0 / 40.0, 76.0 / 30.0, 45.0 / 20.0)
-    assert abs(s - 70.7168) < 0.01 and p == "Baik", (s, p, om)
-
     s, p, _ = infer(1.0, 1.0, 1.0, 1.0)
     assert abs(s - 19.4444) < 0.01 and p == "Kurang", (s, p)
 
     s, p, _ = infer(2.0, 2.0, 2.0, 2.0)
-    assert abs(s - 50.0) < 0.01 and p == "Cukup", (s, p)
+    assert abs(s - 19.4444) < 0.01 and p == "Kurang", (s, p)
 
     s, p, _ = infer(3.0, 3.0, 3.0, 3.0)
-    assert abs(s - 80.5556) < 0.01 and p == "Baik", (s, p)
-
-    s, p, _ = infer(2.8, 2.8, 2.8, 1.2)
     assert abs(s - 50.0) < 0.01 and p == "Cukup", (s, p)
 
-    s, p, _ = infer(1.2, 2.8, 1.2, 2.8)
+    s, p, _ = infer(4.0, 4.0, 4.0, 4.0)
+    assert abs(s - 80.5556) < 0.01 and p == "Baik", (s, p)
+
+    s, p, _ = infer(5.0, 5.0, 5.0, 5.0)
+    assert abs(s - 80.5556) < 0.01 and p == "Baik", (s, p)
+
+    s, p, om = infer(3.5, 3.5, 3.5, 3.5)
+    assert om == [0.0, 0.5, 0.5] and p == "Baik" and s > 65.0, (s, p, om)
+
+    s, p, _ = infer(4.2, 4.2, 4.2, 1.8)
+    assert abs(s - 50.0) < 0.01 and p == "Cukup", (s, p)
+
+    s, p, _ = infer(1.8, 4.2, 1.8, 4.2)
     assert p == "Kurang", (s, p)
 
-    try:
-        infer(0.5, 2.0, 2.0, 2.0)
-        raise AssertionError("Out-of-range input should fail")
-    except ValueError:
-        pass
+    for bad in (0.5, 5.5):
+        try:
+            infer(bad, 3.0, 3.0, 3.0)
+            raise AssertionError(f"Out-of-range input {bad} should fail")
+        except ValueError:
+            pass
 
 
 def main():

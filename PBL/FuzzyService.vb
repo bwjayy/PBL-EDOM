@@ -65,8 +65,8 @@ Public Module FuzzyService
     End Function
 
     Private Sub ValidateRange(nama As String, nilai As Double)
-        If Double.IsNaN(nilai) OrElse Double.IsInfinity(nilai) OrElse nilai < 1.0 OrElse nilai > 3.0 Then
-            Throw New ArgumentOutOfRangeException(nama, $"Nilai rata-rata {nama} harus berada pada rentang 1.0 sampai 3.0.")
+        If Double.IsNaN(nilai) OrElse Double.IsInfinity(nilai) OrElse nilai < 1.0 OrElse nilai > 5.0 Then
+            Throw New ArgumentOutOfRangeException(nama, $"Nilai rata-rata {nama} harus berada pada rentang 1.0 sampai 5.0.")
         End If
     End Sub
 

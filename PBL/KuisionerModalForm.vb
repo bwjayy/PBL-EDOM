@@ -19,7 +19,7 @@ Public Class KuisionerModalForm
         Public Property Nomor As Integer
         Public Property Teks As String
         Public Property KategoriIndex As Integer
-        Public Property Jawaban As Integer = 0 ' 3 = Baik, 2 = Cukup, 1 = Kurang
+        Public Property Jawaban As Integer = 0 ' 1 = Sangat Kurang .. 5 = Sangat Baik
     End Class
 
     Private ReadOnly daftarSoal As New List(Of SoalEdom)()
@@ -145,7 +145,7 @@ Public Class KuisionerModalForm
         For Each katIndex In distinctKategori
             Dim katIdx = katIndex
             Dim soalKategori = daftarSoal.Where(Function(s) s.KategoriIndex = katIdx).ToList()
-            Dim cardHeight As Integer = 46 + (soalKategori.Count * 48) + 8
+            Dim cardHeight As Integer = 46 + (soalKategori.Count * 54) + 8
 
             Dim card As New Panel With {
                 .BackColor = Color.White,
@@ -188,6 +188,14 @@ Public Class KuisionerModalForm
             pnlCardHeader.Controls.Add(lblKatBadge)
             card.Controls.Add(pnlCardHeader)
 
+            Dim pillSpecs = New(Score As Integer, Label As String, Width As Integer)() {
+                (1, "Sangat Kurang", 134),
+                (2, "Kurang", 88),
+                (3, "Cukup", 78),
+                (4, "Baik", 70),
+                (5, "Sangat Baik", 112)
+            }
+
             ' Render Butir Soal di dalam Kategori
             Dim rowY As Integer = 46
             For Each item In soalKategori
@@ -195,51 +203,46 @@ Public Class KuisionerModalForm
                     .Left = 0,
                     .Top = rowY,
                     .Width = cardWidth,
-                    .Height = 48,
+                    .Height = 54,
                     .Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
                 }
 
-                ' Nomor (01, 02, ...)
                 Dim lblNo As New Label With {
                     .Text = item.Nomor.ToString("D2"),
                     .Font = New Font("Segoe UI Semibold", 8.5!, FontStyle.Bold),
                     .ForeColor = Color.FromArgb(148, 163, 184),
-                    .Location = New Point(16, 14),
+                    .Location = New Point(16, 17),
                     .Size = New Size(28, 20)
                 }
 
-                ' Teks Pernyataan
                 Dim lblTeks As New Label With {
                     .Text = item.Teks,
                     .Font = New Font("Segoe UI", 9.0!),
                     .ForeColor = Color.FromArgb(30, 41, 59),
-                    .Location = New Point(48, 8),
-                    .Size = New Size(cardWidth - 390, 34),
+                    .Location = New Point(48, 7),
+                    .Size = New Size(cardWidth - 586, 40),
                     .Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right,
                     .TextAlign = ContentAlignment.MiddleLeft
                 }
 
-                ' Container Opsi Jawaban (Kurang, Cukup, Baik)
                 Dim pnlOptions As New Panel With {
-                    .Location = New Point(cardWidth - 325, 7),
-                    .Size = New Size(310, 34),
+                    .Location = New Point(cardWidth - 522, 11),
+                    .Size = New Size(506, 34),
                     .Anchor = AnchorStyles.Top Or AnchorStyles.Right
                 }
 
-                Dim optKurang = CreateOptionPill(item, 1, "Kurang", 0)
-                Dim optCukup = CreateOptionPill(item, 2, "Cukup", 104)
-                Dim optBaik = CreateOptionPill(item, 3, "Baik", 208)
-
-                pnlOptions.Controls.Add(optKurang)
-                pnlOptions.Controls.Add(optCukup)
-                pnlOptions.Controls.Add(optBaik)
+                Dim pillX As Integer = 0
+                For Each spec In pillSpecs
+                    pnlOptions.Controls.Add(CreateOptionPill(item, spec.Score, spec.Label, pillX, spec.Width))
+                    pillX += spec.Width + 6
+                Next
 
                 rowPanel.Controls.Add(lblNo)
                 rowPanel.Controls.Add(lblTeks)
                 rowPanel.Controls.Add(pnlOptions)
 
                 card.Controls.Add(rowPanel)
-                rowY += 48
+                rowY += 54
             Next
 
             ' Border styling untuk Card
@@ -258,12 +261,11 @@ Public Class KuisionerModalForm
         pnlScrollQuestions.ResumeLayout(True)
     End Sub
 
-    ' Membuat Tombol Pill Radio Jawaban
-    Private Function CreateOptionPill(item As SoalEdom, score As Integer, labelText As String, xPos As Integer) As Panel
+    Private Function CreateOptionPill(item As SoalEdom, score As Integer, labelText As String, xPos As Integer, pillWidth As Integer) As Panel
         Dim pill As New Panel With {
             .Left = xPos,
             .Top = 0,
-            .Width = 98,
+            .Width = pillWidth,
             .Height = 32,
             .BackColor = Color.White,
             .Cursor = Cursors.Hand
@@ -274,8 +276,8 @@ Public Class KuisionerModalForm
             .Font = New Font("Segoe UI", 8.5!),
             .ForeColor = Color.FromArgb(51, 65, 85),
             .BackColor = Color.Transparent,
-            .Location = New Point(10, 5),
-            .Size = New Size(80, 22),
+            .Location = New Point(8, 5),
+            .Size = New Size(pillWidth - 10, 22),
             .AutoCheck = False,
             .Cursor = Cursors.Hand
         }
@@ -292,7 +294,6 @@ Public Class KuisionerModalForm
         AddHandler pill.Click, onClick
         AddHandler rb.Click, onClick
 
-        ' Custom Border & Fill Paint
         AddHandler pill.Paint, Sub(s, pe)
             pe.Graphics.SmoothingMode = SmoothingMode.AntiAlias
             Dim isSelected = (item.Jawaban = score)
@@ -311,7 +312,7 @@ Public Class KuisionerModalForm
     End Function
 
     Private Sub UpdateRowPillsState(kategoriIndex As Integer, soalNomor As Integer, selectedScore As Integer)
-        For s = 1 To 3
+        For s = 1 To 5
             Dim key As String = kategoriIndex.ToString() & "_" & soalNomor.ToString() & "_" & s.ToString()
             If pilPillControls.ContainsKey(key) Then
                 Dim pill = pilPillControls(key)
