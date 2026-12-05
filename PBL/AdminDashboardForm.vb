@@ -374,6 +374,7 @@ Public Class AdminDashboardForm
         dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colStatus", .HeaderText = "STATUS", .Width = 85, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
 
         RefreshTotalKelasKpi()
+        RefreshMahasiswaKpi()
 
         Try
             Dim offeringSummary = EdomEvaluationRepository.GetOfferingSummaryByDosen()
@@ -442,6 +443,57 @@ Public Class AdminDashboardForm
         End Try
     End Sub
 
+    Private Sub UpdateMahasiswaKpi(totalMhs As Integer, selesaiMhs As Integer)
+        lblKpi2Value.Text = totalMhs.ToString() & " Mahasiswa"
+        If totalMhs <= 0 Then
+            lblKpi2Sub.Text = "Belum ada mahasiswa aktif"
+            lblKpi2Sub.ForeColor = colorMuted
+            Return
+        End If
+
+        Dim pct As Integer = CInt(Math.Round((selesaiMhs * 100.0) / totalMhs))
+        lblKpi2Sub.Text = $"{pct}% ({selesaiMhs}/{totalMhs}) telah menyelesaikan EDOM"
+        lblKpi2Sub.ForeColor = If(pct > 0, Color.FromArgb(4, 120, 87), colorMuted)
+    End Sub
+
+    Private Sub RefreshMahasiswaKpi()
+        Try
+            EdomEvaluationRepository.EnsureTablesReady()
+            Dim sql As String =
+                "SELECT COUNT(*) AS total_mhs, " &
+                "       COALESCE(SUM(CASE WHEN total_mk > 0 AND terisi_mk >= total_mk THEN 1 ELSE 0 END), 0) AS selesai_mhs " &
+                "FROM (" &
+                "    SELECT u.id, " &
+                "           (SELECT COUNT(*) FROM course_offerings co " &
+                "            WHERE co.study_program_id = u.study_program_id " &
+                "              AND co.semester = '2026/2027 Ganjil') AS total_mk, " &
+                "           (SELECT COUNT(DISTINCT a.offering_id) " &
+                "            FROM edom_answers a " &
+                "            INNER JOIN course_offerings co ON co.id = a.offering_id " &
+                "            WHERE a.mahasiswa_id = u.id " &
+                "              AND co.study_program_id = u.study_program_id " &
+                "              AND co.semester = '2026/2027 Ganjil') AS terisi_mk " &
+                "    FROM users u " &
+                "    INNER JOIN mahasiswa_profiles mp ON u.id = mp.user_id " &
+                "    WHERE u.role = 'mahasiswa' AND COALESCE(u.is_deleted, 0) = 0" &
+                ") t"
+
+            Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql)
+            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                Dim r = dt.Rows(0)
+                Dim totalMhs As Integer = If(IsDBNull(r("total_mhs")), 0, Convert.ToInt32(r("total_mhs")))
+                Dim selesaiMhs As Integer = If(IsDBNull(r("selesai_mhs")), 0, Convert.ToInt32(r("selesai_mhs")))
+                UpdateMahasiswaKpi(totalMhs, selesaiMhs)
+                Return
+            End If
+        Catch
+        End Try
+
+        lblKpi2Value.Text = "- Mahasiswa"
+        lblKpi2Sub.Text = "Menunggu koneksi database"
+        lblKpi2Sub.ForeColor = colorMuted
+    End Sub
+
     Private Sub LoadDataMahasiswa()
         dgvAdminData.Columns.Clear()
         dgvAdminData.AutoGenerateColumns = False
@@ -454,6 +506,8 @@ Public Class AdminDashboardForm
         dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colAngkatan", .HeaderText = "ANGKATAN", .Width = 85, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
         dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colEmail", .HeaderText = "EMAIL KAMPUS", .AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .FillWeight = 34.0!})
         dgvAdminData.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colStatusEdom", .HeaderText = "STATUS EDOM", .Width = 110, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
+
+        RefreshTotalKelasKpi()
 
         Try
             EdomEvaluationRepository.EnsureTablesReady()
@@ -478,6 +532,7 @@ Public Class AdminDashboardForm
             Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql)
             If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
                 Dim no As Integer = 1
+                Dim selesaiMhs As Integer = 0
                 For Each r As DataRow In dt.Rows
                     Dim nim As String = If(IsDBNull(r("nim")), "-", r("nim").ToString())
                     Dim angkatan As String = If(IsDBNull(r("angkatan")), "-", r("angkatan").ToString())
@@ -491,6 +546,7 @@ Public Class AdminDashboardForm
                         statusEdom = "Belum Ada MK"
                     ElseIf terisiMk >= totalMk Then
                         statusEdom = "Selesai"
+                        selesaiMhs += 1
                     ElseIf terisiMk > 0 Then
                         statusEdom = "Belum Lengkap"
                     Else
@@ -499,7 +555,7 @@ Public Class AdminDashboardForm
                     dgvAdminData.Rows.Add(no, nim, nama, prodi, angkatan, email, statusEdom)
                     no += 1
                 Next
-                lblKpi2Value.Text = dt.Rows.Count.ToString() & " Mahasiswa"
+                UpdateMahasiswaKpi(dt.Rows.Count, selesaiMhs)
                 FilterData()
                 Return
             End If
@@ -514,10 +570,12 @@ Public Class AdminDashboardForm
             New Object() {4, "2207421003", "Citra Kirana Lestari", "Rekayasa Keamanan Siber", "2022", "citra.lestari@pnj.ac.id", "Selesai"},
             New Object() {5, "2207421004", "Dinda Ayu Rahmawati", "Teknik Informatika", "2022", "dinda.ayu@pnj.ac.id", "Selesai"}
         }
+        Dim mockSelesai As Integer = 0
         For Each r In mockMhs
             dgvAdminData.Rows.Add(r)
+            If CStr(r(6)) = "Selesai" Then mockSelesai += 1
         Next
-        lblKpi2Value.Text = mockMhs.Length.ToString() & " Mahasiswa"
+        UpdateMahasiswaKpi(mockMhs.Length, mockSelesai)
         FilterData()
     End Sub
 
@@ -1726,16 +1784,16 @@ Public Class AdminDashboardForm
         Dim konfirmasi = MessageBox.Show("Apakah Anda yakin ingin keluar dari sistem?", "Konfirmasi Logout", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
         If konfirmasi = DialogResult.Yes Then
             UserSession.Clear()
-            Dim login As New LoginForm()
+            Dim login = Application.OpenForms.OfType(Of LoginForm)().FirstOrDefault()
+            If login Is Nothing Then login = New LoginForm()
             login.Show()
+            login.BringToFront()
             Me.Close()
         End If
     End Sub
 
     Private Sub AdminDashboardForm_FormClosed(sender As Object, e As FormClosedEventArgs) Handles MyBase.FormClosed
-        If Application.OpenForms.OfType(Of LoginForm)().Count = 0 AndAlso
-           Application.OpenForms.OfType(Of Form1)().Count = 0 AndAlso
-           Application.OpenForms.OfType(Of DosenDashboardForm)().Count = 0 Then
+        If Not Application.OpenForms.Cast(Of Form)().Any(Function(f) f IsNot Me AndAlso f.Visible) Then
             Application.Exit()
         End If
     End Sub

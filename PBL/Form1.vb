@@ -491,16 +491,16 @@ Public Class Form1
         Dim konfirmasi = MessageBox.Show("Apakah Anda yakin ingin keluar dari sistem?", "Konfirmasi Logout", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
         If konfirmasi = DialogResult.Yes Then
             UserSession.Clear()
-            Dim login As New LoginForm()
+            Dim login = Application.OpenForms.OfType(Of LoginForm)().FirstOrDefault()
+            If login Is Nothing Then login = New LoginForm()
             login.Show()
+            login.BringToFront()
             Me.Close()
         End If
     End Sub
 
     Private Sub Form1_FormClosed(sender As Object, e As FormClosedEventArgs) Handles MyBase.FormClosed
-        If Application.OpenForms.OfType(Of LoginForm)().Count = 0 AndAlso
-           Application.OpenForms.OfType(Of DosenDashboardForm)().Count = 0 AndAlso
-           Application.OpenForms.OfType(Of AdminDashboardForm)().Count = 0 Then
+        If Not Application.OpenForms.Cast(Of Form)().Any(Function(f) f IsNot Me AndAlso f.Visible) Then
             Application.Exit()
         End If
     End Sub

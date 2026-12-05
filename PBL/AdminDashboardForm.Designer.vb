@@ -602,7 +602,7 @@ Partial Class AdminDashboardForm
         lblKpi3Value.Name = "lblKpi3Value"
         lblKpi3Value.Size = New System.Drawing.Size(147, 32)
         lblKpi3Value.TabIndex = 1
-        lblKpi3Value.Text = "16 Kelas Aktif"
+        lblKpi3Value.Text = "- Kelas Aktif"
         '
         ' lblKpi3Title
         '
@@ -636,7 +636,7 @@ Partial Class AdminDashboardForm
         lblKpi2Sub.Name = "lblKpi2Sub"
         lblKpi2Sub.Size = New System.Drawing.Size(184, 13)
         lblKpi2Sub.TabIndex = 2
-        lblKpi2Sub.Text = "85% telah menyelesaikan EDOM"
+        lblKpi2Sub.Text = "Memuat status EDOM..."
         '
         ' lblKpi2Value
         '
@@ -647,7 +647,7 @@ Partial Class AdminDashboardForm
         lblKpi2Value.Name = "lblKpi2Value"
         lblKpi2Value.Size = New System.Drawing.Size(188, 32)
         lblKpi2Value.TabIndex = 1
-        lblKpi2Value.Text = "142 Mahasiswa"
+        lblKpi2Value.Text = "- Mahasiswa"
         '
         ' lblKpi2Title
         '
@@ -692,7 +692,7 @@ Partial Class AdminDashboardForm
         lblKpi1Value.Name = "lblKpi1Value"
         lblKpi1Value.Size = New System.Drawing.Size(117, 32)
         lblKpi1Value.TabIndex = 1
-        lblKpi1Value.Text = "18 Dosen"
+        lblKpi1Value.Text = "- Dosen"
         '
         ' lblKpi1Title
         '
