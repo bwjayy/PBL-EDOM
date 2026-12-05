@@ -13,18 +13,12 @@ Public Class DosenDashboardForm
     Private ReadOnly colorMuted As Color = Color.FromArgb(100, 116, 139)
     Private ReadOnly colorDark As Color = Color.FromArgb(15, 23, 42)
 
-    Private ReadOnly colorGreen As Color = Color.FromArgb(4, 120, 87)
-    Private ReadOnly colorGreenBg As Color = Color.FromArgb(236, 253, 245)
-    Private ReadOnly colorAmber As Color = Color.FromArgb(146, 64, 14)
-    Private ReadOnly colorAmberBg As Color = Color.FromArgb(254, 243, 199)
     Private ReadOnly colorRed As Color = Color.FromArgb(185, 28, 28)
-    Private ReadOnly colorRedBg As Color = Color.FromArgb(254, 226, 226)
-    Private ReadOnly colorSlate As Color = Color.FromArgb(71, 85, 105)
-    Private ReadOnly colorSlateBg As Color = Color.FromArgb(241, 245, 249)
-    Private ReadOnly colorBlue As Color = Color.FromArgb(37, 99, 235)
-    Private ReadOnly colorBlueBg As Color = Color.FromArgb(239, 246, 255)
 
     Private cboSemester As ComboBox
+    Private cboKelas As ComboBox
+    Private pnlChart As Panel
+    Private chartSummary As DosenCourseSummary
     Private isInitializing As Boolean = True
 
     Private Async Sub DosenDashboardForm_Load(sender As Object, e As EventArgs) Handles MyBase.Load
@@ -36,7 +30,7 @@ Public Class DosenDashboardForm
 
         SetupSemesterFilter()
         ApplyControlRegions()
-        SetupDataGridView()
+        SetupStatisticsView()
         AturLayoutResponsif()
         isInitializing = False
         Await LoadDataMatkulDosenAsync()
@@ -60,6 +54,50 @@ Public Class DosenDashboardForm
         cboSemester.BringToFront()
     End Sub
 
+    Private Sub SetupStatisticsView()
+        pnlTableCard.Controls.Clear()
+        pnlTableCard.Controls.Add(lblTableTitle)
+        pnlTableCard.Controls.Add(lblTableSub)
+        pnlAiBanner.BackColor = Color.White
+        lblAiTitle.Text = "Hasil Evaluasi Dosen"
+        lblAiDesc.Text = "Diagram menampilkan rerata skor EDOM per kelas dari respons mahasiswa yang masuk."
+        lblTableTitle.Text = "Statistik EDOM per Kelas"
+        lblTableSub.Text = "Rerata jawaban mahasiswa pada skala 1–5."
+
+        cboKelas = New ComboBox With {
+            .DropDownStyle = ComboBoxStyle.DropDownList,
+            .FlatStyle = FlatStyle.Flat,
+            .Font = New Font("Segoe UI", 9.0!),
+            .ForeColor = colorDark,
+            .BackColor = Color.White,
+            .Size = New Size(260, 30),
+            .Cursor = Cursors.Hand,
+            .AccessibleName = "Pilih mata kuliah dan kelas"
+        }
+        AddHandler cboKelas.SelectedIndexChanged, AddressOf cboKelas_SelectedIndexChanged
+        pnlTableCard.Controls.Add(cboKelas)
+
+        pnlChart = New Panel With {
+            .BackColor = Color.White,
+            .Location = New Point(20, 100),
+            .Size = New Size(856, 330),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        }
+        AddHandler pnlChart.Paint, AddressOf pnlChart_Paint
+        pnlTableCard.Controls.Add(pnlChart)
+        pnlTableCard.Height = 455
+        pnlChart.BringToFront()
+        cboKelas.BringToFront()
+        cboSemester.BringToFront()
+        lblTableTitle.BringToFront()
+        lblTableSub.BringToFront()
+    End Sub
+
+    Private Sub cboKelas_SelectedIndexChanged(sender As Object, e As EventArgs)
+        If isInitializing Then Return
+        If pnlChart IsNot Nothing Then pnlChart.Invalidate()
+    End Sub
+
     Private Async Sub cboSemester_SelectedIndexChanged(sender As Object, e As EventArgs)
         If isInitializing Then Return
         Await LoadDataMatkulDosenAsync()
@@ -76,63 +114,12 @@ Public Class DosenDashboardForm
         lblKpi2Badge.Region = New Region(GetRoundedPath(New Rectangle(0, 0, lblKpi2Badge.Width, lblKpi2Badge.Height), 8))
     End Sub
 
-    Private Sub SetupDataGridView()
-        dgvMatkul.Columns.Clear()
-        dgvMatkul.AutoGenerateColumns = False
-        dgvMatkul.RowHeadersVisible = False
-        dgvMatkul.AllowUserToResizeRows = False
-        dgvMatkul.AllowUserToResizeColumns = False
-        dgvMatkul.SelectionMode = DataGridViewSelectionMode.FullRowSelect
-        dgvMatkul.MultiSelect = False
-        dgvMatkul.BackgroundColor = Color.White
-        dgvMatkul.BorderStyle = BorderStyle.None
-        dgvMatkul.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal
-        dgvMatkul.GridColor = Color.FromArgb(241, 245, 249)
-        dgvMatkul.RowTemplate.Height = 50
-        dgvMatkul.ColumnHeadersHeight = 42
-
-        dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colNo", .HeaderText = "NO", .Width = 50,
-            .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
-        })
-        dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colKode", .HeaderText = "KODE MK", .Width = 100,
-            .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
-        })
-        dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colMatkul", .HeaderText = "MATA KULIAH",
-            .AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .FillWeight = 40.0!,
-            .DefaultCellStyle = New DataGridViewCellStyle With {.Padding = New Padding(10, 0, 10, 0)}
-        })
-        dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colKelas", .HeaderText = "KELAS", .Width = 75,
-            .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
-        })
-        dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colSks", .HeaderText = "SKS", .Width = 60,
-            .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
-        })
-        dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colResponden", .HeaderText = "RESPONDEN", .Width = 130,
-            .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
-        })
-        dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colSkorFuzzy", .HeaderText = "SKOR FUZZY", .Width = 110,
-            .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
-        })
-        dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colKategoriFuzzy", .HeaderText = "PREDIKAT AI", .Width = 150,
-            .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
-        })
-    End Sub
-
     Private Async Function LoadDataMatkulDosenAsync() As Task
-        dgvMatkul.Rows.Clear()
         lblKpi1Value.Text = "Menghitung..."
         lblKpi1Sub.Text = "Memuat data evaluasi dari database"
         lblKpi1Sub.ForeColor = colorMuted
-        ApplyPredikatBadge(lblKpi2Badge, "MEMPROSES")
-        lblKpi2Sub.Text = "Menjalankan inferensi Fuzzy Mamdani..."
+        lblKpi2Badge.Text = "Memuat"
+        lblKpi2Sub.Text = "Rerata per kompetensi"
         lblKpi3Value.Text = "-"
         lblKpi3Sub.Text = "Menghitung responden..."
         lblTableSub.Text = "Memuat hasil agregasi evaluasi mahasiswa per kelas..."
@@ -141,80 +128,62 @@ Public Class DosenDashboardForm
             Dim semester As String = If(cboSemester IsNot Nothing AndAlso cboSemester.SelectedItem IsNot Nothing, cboSemester.SelectedItem.ToString(), "2026/2027 Ganjil")
             Dim courses = EdomEvaluationRepository.GetDosenEvaluations(UserSession.UserId, semester)
             Dim overall = EdomEvaluationRepository.GetDosenOverallSummary(UserSession.UserId, semester)
-            Dim evaluatedCourses As Integer = 0
-            Dim no As Integer = 1
-
+            Dim evaluatedCourses = courses.Where(Function(c) c.HasCompleteCategories).ToList()
+            Dim validPairs = New List(Of KeyValuePair(Of String, DosenCourseSummary))()
             For Each c In courses
-                Dim skorText As String = "-"
-                Dim predText As String = "BELUM ADA DATA"
-
-                If c.HasCompleteCategories Then
-                    Dim fuzzy = Await FuzzyService.HitungAsync(
-                        c.AvgPedagogik.Value,
-                        c.AvgProfesional.Value,
-                        c.AvgKepribadian.Value,
-                        c.AvgSosial.Value)
-                    skorText = fuzzy.Skor.ToString("F2", CultureInfo.InvariantCulture)
-                    predText = fuzzy.Predikat.ToUpper()
-                    evaluatedCourses += 1
-                End If
-
-                dgvMatkul.Rows.Add(
-                    no,
-                    c.KodeMk,
-                    c.NamaMk,
-                    c.Kelas,
-                    c.Sks.ToString() & " SKS",
-                    c.RespondenCount.ToString() & " Mahasiswa",
-                    skorText,
-                    predText
-                )
-                no += 1
+                validPairs.Add(New KeyValuePair(Of String, DosenCourseSummary)(c.KodeMk & " - " & c.NamaMk & " (" & c.Kelas & ")", c))
             Next
 
+            cboKelas.BeginUpdate()
+            Try
+                cboKelas.Items.Clear()
+                For Each pair In validPairs
+                    cboKelas.Items.Add(pair)
+                Next
+                cboKelas.DisplayMember = "Key"
+                If cboKelas.Items.Count > 0 Then
+                    cboKelas.SelectedIndex = Math.Min(cboKelas.SelectedIndex, cboKelas.Items.Count - 1)
+                    If cboKelas.SelectedIndex < 0 Then cboKelas.SelectedIndex = 0
+                End If
+            Finally
+                cboKelas.EndUpdate()
+            End Try
+            chartSummary = If(cboKelas.SelectedItem Is Nothing, Nothing, CType(cboKelas.SelectedItem, KeyValuePair(Of String, DosenCourseSummary)).Value)
+            pnlChart.Invalidate()
+
             If overall.HasCompleteCategories Then
-                Dim overallFuzzy = Await FuzzyService.HitungAsync(
-                    overall.AvgPedagogik.Value,
-                    overall.AvgProfesional.Value,
-                    overall.AvgKepribadian.Value,
-                    overall.AvgSosial.Value)
-
-                lblKpi1Value.Text = overallFuzzy.Skor.ToString("F2", CultureInfo.InvariantCulture) & " / 100"
-                lblKpi1Sub.Text = String.Format(
-                    CultureInfo.InvariantCulture,
-                    "Ped {0:F2} • Pro {1:F2} • Kep {2:F2} • Sos {3:F2}",
-                    overall.AvgPedagogik.Value,
-                    overall.AvgProfesional.Value,
-                    overall.AvgKepribadian.Value,
-                    overall.AvgSosial.Value)
+                Dim overallScore = (overall.AvgPedagogik.Value + overall.AvgProfesional.Value + overall.AvgKepribadian.Value + overall.AvgSosial.Value) / 4.0
+                lblKpi1Value.Text = overallScore.ToString("F2", CultureInfo.InvariantCulture) & " / 5"
+                lblKpi1Sub.Text = "Rerata seluruh mata kuliah dan kelas"
                 lblKpi1Sub.ForeColor = colorMuted
-
-                ApplyPredikatBadge(lblKpi2Badge, overallFuzzy.Predikat.ToUpper())
-                Dim maxMu As Double = Math.Max(overallFuzzy.MuKurang, Math.Max(overallFuzzy.MuCukup, overallFuzzy.MuBaik))
-                lblKpi2Sub.Text = String.Format(CultureInfo.InvariantCulture, "Agregasi Fuzzy: μ = {0:F2} ({1})", maxMu, overallFuzzy.Predikat)
+                lblKpi2Badge.Text = "4 kompetensi"
+                lblKpi2Badge.BackColor = Color.White
+                lblKpi2Badge.ForeColor = colorDark
+                lblKpi2Sub.Text = "Pedagogik, profesional, kepribadian, sosial"
             Else
-                lblKpi1Value.Text = "- / 100"
+                lblKpi1Value.Text = "- / 5"
                 lblKpi1Sub.Text = "Belum ada evaluasi mahasiswa masuk"
                 lblKpi1Sub.ForeColor = colorMuted
-                ApplyPredikatBadge(lblKpi2Badge, "BELUM ADA DATA")
+                lblKpi2Badge.Text = "Belum ada data"
+                lblKpi2Badge.BackColor = Color.White
+                lblKpi2Badge.ForeColor = colorMuted
                 lblKpi2Sub.Text = "Skor dihitung otomatis setelah mahasiswa mengisi"
             End If
 
-            lblKpi3Value.Text = overall.RespondenCount.ToString() & " Evaluasi"
-            lblKpi3Sub.Text = evaluatedCourses.ToString() & " dari " & courses.Count.ToString() & " mata kuliah terisi"
+            lblKpi3Value.Text = overall.RespondenCount.ToString() & " respons"
+            lblKpi3Sub.Text = evaluatedCourses.Count.ToString() & " kelas memiliki data"
             lblTableSub.Text = If(courses.Count = 0,
                 "Belum ada mata kuliah yang ditugaskan pada semester " & semester & ".",
                 "Hasil agregasi evaluasi mahasiswa per kelas semester " & semester & " (Fuzzy Mamdani)")
 
-            Dim minHeight As Integer = dgvMatkul.ColumnHeadersHeight + 54
-            dgvMatkul.Height = Math.Max(minHeight, dgvMatkul.ColumnHeadersHeight + (dgvMatkul.Rows.Count * dgvMatkul.RowTemplate.Height) + 4)
-            pnlTableCard.Height = dgvMatkul.Top + dgvMatkul.Height + 24
             pnlContent.Height = Math.Max(630, pnlTableCard.Bottom + 24)
         Catch ex As Exception
             lblKpi1Value.Text = "Error"
             lblKpi1Sub.Text = "Periksa koneksi MySQL dan Python PATH"
             lblKpi1Sub.ForeColor = colorRed
-            ApplyPredikatBadge(lblKpi2Badge, "GAGAL HITUNG")
+            lblKpi2Badge.Text = "Gagal memuat"
+            lblKpi2Badge.BackColor = Color.White
+            lblKpi2Badge.ForeColor = colorRed
             lblKpi2Sub.Text = ex.Message
             lblKpi3Value.Text = "-"
             lblKpi3Sub.Text = "Klik menu Rekap Hasil EDOM untuk mencoba lagi"
@@ -222,70 +191,48 @@ Public Class DosenDashboardForm
         End Try
     End Function
 
-    Private Sub GetPredikatColors(predikat As String, ByRef bgCol As Color, ByRef txtCol As Color)
-        Dim key As String = If(predikat, "").Trim().ToUpper()
-        If key.Contains("BAIK") Then
-            bgCol = colorGreenBg
-            txtCol = colorGreen
-        ElseIf key.Contains("CUKUP") Then
-            bgCol = colorAmberBg
-            txtCol = colorAmber
-        ElseIf key.Contains("KURANG") OrElse key.Contains("GAGAL") Then
-            bgCol = colorRedBg
-            txtCol = colorRed
-        Else
-            bgCol = colorSlateBg
-            txtCol = colorSlate
-        End If
-    End Sub
-
-    Private Sub ApplyPredikatBadge(lbl As Label, text As String)
-        Dim bgCol As Color
-        Dim txtCol As Color
-        GetPredikatColors(text, bgCol, txtCol)
-        lbl.Text = text
-        lbl.BackColor = bgCol
-        lbl.ForeColor = txtCol
-    End Sub
-
-    Private Sub dgvMatkul_CellPainting(sender As Object, e As DataGridViewCellPaintingEventArgs) Handles dgvMatkul.CellPainting
-        If e.RowIndex < 0 Then Return
-
-        If e.ColumnIndex = 7 AndAlso e.Value IsNot Nothing Then
-            e.PaintBackground(e.CellBounds, True)
-            Dim text As String = e.Value.ToString()
-            Dim bgCol As Color
-            Dim txtCol As Color
-            GetPredikatColors(text, bgCol, txtCol)
-
-            Dim pillW As Integer = Math.Min(134, e.CellBounds.Width - 12)
-            Dim pillRect As New Rectangle(e.CellBounds.X + (e.CellBounds.Width - pillW) \ 2, e.CellBounds.Y + (e.CellBounds.Height - 26) \ 2, pillW, 26)
-
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
-            Using path As GraphicsPath = GetRoundedPath(pillRect, 13), brBg As New SolidBrush(bgCol)
-                e.Graphics.FillPath(brBg, path)
+    Private Sub pnlChart_Paint(sender As Object, e As PaintEventArgs)
+        Dim g = e.Graphics
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        g.Clear(Color.White)
+        If chartSummary Is Nothing OrElse Not chartSummary.HasCompleteCategories Then
+            Dim message = If(chartSummary Is Nothing, "Belum ada kelas yang ditugaskan.", "Belum ada hasil EDOM untuk kelas ini.")
+            Using f As New Font("Segoe UI", 10.0!), b As New SolidBrush(colorMuted)
+                g.DrawString(message, f, b, New PointF(12, 18))
             End Using
-
-            Using fontPill As New Font("Segoe UI Semibold", 8.0!, FontStyle.Bold),
-                  brText As New SolidBrush(txtCol),
-                  sf As New StringFormat With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
-                e.Graphics.DrawString(text, fontPill, brText, pillRect, sf)
-            End Using
-            e.Handled = True
             Return
         End If
 
-        If e.ColumnIndex = 6 AndAlso e.Value IsNot Nothing Then
-            e.PaintBackground(e.CellBounds, True)
-            Dim text As String = e.Value.ToString()
-            Using fontSkor As New Font("Segoe UI Semibold", 9.0!, FontStyle.Bold),
-                  brText As New SolidBrush(colorNavy),
-                  sf As New StringFormat With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
-                e.Graphics.DrawString(text, fontSkor, brText, e.CellBounds, sf)
-            End Using
-            e.Handled = True
-            Return
-        End If
+        Dim values As Double() = {
+            (chartSummary.AvgPedagogik.Value + chartSummary.AvgProfesional.Value + chartSummary.AvgKepribadian.Value + chartSummary.AvgSosial.Value) / 4.0,
+            chartSummary.AvgPedagogik.Value,
+            chartSummary.AvgProfesional.Value,
+            chartSummary.AvgKepribadian.Value,
+            chartSummary.AvgSosial.Value
+        }
+        Dim names As String() = {"Total", "Pedagogik", "Profesional", "Kepribadian", "Sosial"}
+        Dim left = 115.0F, right = Math.Max(left + 100, CSng(pnlChart.ClientSize.Width - 55)), top = 20.0F
+        Dim rowH = 55.0F, barH = 20.0F, maxW = right - left
+        Using fLabel As New Font("Segoe UI", 9.0!), fValue As New Font("Segoe UI Semibold", 9.0!, FontStyle.Bold),
+              labelBrush As New SolidBrush(colorDark), mutedBrush As New SolidBrush(colorMuted),
+              barBrush As New SolidBrush(Color.FromArgb(10, 37, 88)), totalBrush As New SolidBrush(Color.FromArgb(71, 85, 105)),
+              gridPen As New Pen(colorBorder, 1.0F)
+            For tick = 0 To 5
+                Dim x = left + maxW * tick / 5.0F
+                g.DrawLine(gridPen, x, top - 5, x, top + rowH * 5 - 8)
+                g.DrawString(tick.ToString(), fLabel, mutedBrush, x - 4, top + rowH * 5 - 2)
+            Next
+            For i = 0 To values.Length - 1
+                Dim y = top + i * rowH
+                g.DrawString(names(i), fLabel, labelBrush, 0, y + 2)
+                Dim rect As New RectangleF(left, y, CSng(maxW * Math.Max(0, Math.Min(5, values(i))) / 5.0), barH)
+                g.FillRectangle(If(i = 0, totalBrush, barBrush), rect)
+                g.DrawString(values(i).ToString("F2", CultureInfo.InvariantCulture), fValue, labelBrush, Math.Min(right - 35, rect.Right + 6), y + 1)
+            Next
+        End Using
+        Using f As New Font("Segoe UI", 8.0!), b As New SolidBrush(colorMuted)
+            g.DrawString("Skala rerata jawaban (1–5)    •    " & chartSummary.RespondenCount.ToString() & " respons", f, b, 0, top + rowH * 5 + 17)
+        End Using
     End Sub
 
     ' Event Paint Borders & Card Styling
@@ -340,15 +287,6 @@ Public Class DosenDashboardForm
         End Using
     End Sub
 
-    Private Sub pnlAiBanner_Paint(sender As Object, e As PaintEventArgs) Handles pnlAiBanner.Paint
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
-        Dim rect As New Rectangle(0, 0, pnlAiBanner.Width - 1, pnlAiBanner.Height - 1)
-        Using path As GraphicsPath = GetRoundedPath(rect, 10), br As New SolidBrush(colorBlueBg), penBdr As New Pen(Color.FromArgb(191, 219, 254), 1.0!)
-            e.Graphics.FillPath(br, path)
-            e.Graphics.DrawPath(penBdr, path)
-        End Using
-    End Sub
-
     ' Responsive Layout
     Private Sub DosenDashboardForm_Resize(sender As Object, e As EventArgs) Handles MyBase.Resize, pnlScrollBody.Resize
         AturLayoutResponsif()
@@ -372,7 +310,8 @@ Public Class DosenDashboardForm
         cardResponden.Left = (cardW * 2) + 32
 
         pnlTableCard.Width = w
-        dgvMatkul.Width = w - 40
+        If pnlChart IsNot Nothing Then pnlChart.Width = w - 40
+        If cboKelas IsNot Nothing Then cboKelas.Location = New Point(pnlTableCard.Width - cboKelas.Width - 20, 22)
         If cboSemester IsNot Nothing Then
             cboSemester.Location = New Point(pnlTableCard.Width - cboSemester.Width - 20, 22)
         End If

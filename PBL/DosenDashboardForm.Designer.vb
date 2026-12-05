@@ -378,7 +378,7 @@ Partial Class DosenDashboardForm
         lblTableTitle.Name = "lblTableTitle"
         lblTableTitle.Size = New System.Drawing.Size(262, 20)
         lblTableTitle.TabIndex = 0
-        lblTableTitle.Text = "Rincian Evaluasi per Mata Kuliah"
+        lblTableTitle.Text = "Statistik EDOM per Kelas"
         '
         ' pnlKpiRow
         '
