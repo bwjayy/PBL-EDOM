@@ -8,7 +8,7 @@ Public Class KuisionerModalForm
     Private ReadOnly colorNavy As Color = Color.FromArgb(10, 37, 88)
     Private ReadOnly colorBorder As Color = Color.FromArgb(226, 232, 240)
     Private ReadOnly colorMuted As Color = Color.FromArgb(100, 116, 139)
-    Private ReadOnly colorGreen As Color = Color.FromArgb(5, 150, 105)
+    Private ReadOnly colorGreen As Color = Color.FromArgb(4, 120, 87)
 
     Private ReadOnly offeringId As Integer
     Private ReadOnly matkulJudul As String
@@ -210,7 +210,7 @@ Public Class KuisionerModalForm
                 Dim lblNo As New Label With {
                     .Text = item.Nomor.ToString("D2"),
                     .Font = New Font("Segoe UI Semibold", 8.5!, FontStyle.Bold),
-                    .ForeColor = Color.FromArgb(148, 163, 184),
+                    .ForeColor = colorMuted,
                     .Location = New Point(16, 17),
                     .Size = New Size(28, 20)
                 }

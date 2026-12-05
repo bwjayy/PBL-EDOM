@@ -8,7 +8,7 @@ Public Class LoginForm
 
     Private ReadOnly colorNavy As Color = Color.FromArgb(10, 37, 88)
     Private ReadOnly colorNavyHover As Color = Color.FromArgb(14, 48, 112)
-    Private ReadOnly colorMuted As Color = Color.FromArgb(148, 163, 184)
+    Private ReadOnly colorMuted As Color = Color.FromArgb(71, 85, 105)
     Private ReadOnly colorBorder As Color = Color.FromArgb(226, 232, 240)
 
     Private emailFocused As Boolean = False
@@ -255,7 +255,7 @@ Public Class LoginForm
         Dim inputPassword As String = txtPassword.Text
 
         If String.IsNullOrWhiteSpace(inputEmail) Then
-            MessageBox.Show("Silakan masukkan email kampus atau username Anda.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            MessageBox.Show("Silakan masukkan email kampus, NIDN, atau NIM Anda.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             txtEmail.Focus()
             Return
         End If
@@ -275,16 +275,21 @@ Public Class LoginForm
                 {"email", inputEmail}
             }
             Dim sql As String =
-                "SELECT u.*, " &
-                "       sp.code AS prodi_code, sp.name AS prodi_name " &
+                "SELECT u.*, sp.code AS prodi_code, sp.name AS prodi_name " &
                 "FROM users u " &
                 "LEFT JOIN study_programs sp ON u.study_program_id = sp.id " &
-                "WHERE u.email = @email OR u.name = @email"
+                "LEFT JOIN dosen_profiles dp ON dp.user_id = u.id " &
+                "LEFT JOIN mahasiswa_profiles mp ON mp.user_id = u.id " &
+                "WHERE u.email = @email " &
+                "   OR u.name = @email " &
+                "   OR (dp.nidn IS NOT NULL AND dp.nidn <> '' AND dp.nidn <> '-' AND dp.nidn = @email) " &
+                "   OR (mp.nim IS NOT NULL AND mp.nim <> '' AND mp.nim = @email) " &
+                "LIMIT 1"
 
             Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql, params)
 
             If dt Is Nothing OrElse dt.Rows.Count = 0 Then
-                MessageBox.Show("Akun tidak ditemukan. Periksa kembali email atau username yang Anda masukkan.", "Gagal Masuk", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                MessageBox.Show("Akun tidak ditemukan. Periksa kembali email, NIDN, atau NIM yang Anda masukkan.", "Gagal Masuk", MessageBoxButtons.OK, MessageBoxIcon.Error)
                 txtEmail.Focus()
                 Return
             End If
@@ -330,7 +335,8 @@ Public Class LoginForm
                         UserSession.GelarDepan = If(IsDBNull(rD("gelar_depan")), "", rD("gelar_depan").ToString())
                         UserSession.GelarBelakang = If(IsDBNull(rD("gelar_belakang")), "", rD("gelar_belakang").ToString())
                     End If
-                Catch
+                Catch exDosen As Exception
+                    Diagnostics.Debug.WriteLine("Load dosen profile: " & exDosen.Message)
                 End Try
             ElseIf UserSession.Role = "mahasiswa" Then
                 Try
@@ -344,7 +350,8 @@ Public Class LoginForm
                             UserSession.Kelas = rM("kelas").ToString().Trim()
                         End If
                     End If
-                Catch
+                Catch exMhs As Exception
+                    Diagnostics.Debug.WriteLine("Load mahasiswa profile: " & exMhs.Message)
                 End Try
             End If
 
@@ -370,52 +377,10 @@ Public Class LoginForm
             Me.Hide()
 
         Catch ex As Exception
-            ' Fallback ke repository in-memory jika database server sedang offline
-            Dim fallbackUser = AkunRepository.AuthenticateOffline(inputEmail, inputPassword)
-            If fallbackUser IsNot Nothing Then
-                If fallbackUser.IsDeleted Then
-                    MessageBox.Show("Akun Anda telah dinonaktifkan oleh administrator. Silakan hubungi bagian administrasi.", "Akun Nonaktif", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                    txtPassword.Clear()
-                    Return
-                End If
-
-                UserSession.Clear()
-                UserSession.UserId = fallbackUser.Id
-                UserSession.Nama = fallbackUser.Nama
-                UserSession.Email = fallbackUser.Email
-                UserSession.Role = fallbackUser.Role.ToLower()
-                UserSession.StudyProgramId = fallbackUser.ProdiId
-                UserSession.NamaProdi = fallbackUser.Prodi
-                UserSession.ProdiCode = If(fallbackUser.ProdiId = 1, "TI", If(fallbackUser.ProdiId = 2, "TMJ", If(fallbackUser.ProdiId = 3, "TMD", "RKS")))
-                UserSession.NIDN = fallbackUser.Nidn
-                UserSession.GelarDepan = fallbackUser.GelarDepan
-                UserSession.GelarBelakang = fallbackUser.GelarBelakang
-                UserSession.NIM = fallbackUser.Nim
-                UserSession.Angkatan = fallbackUser.Angkatan
-                UserSession.Kelas = fallbackUser.Kelas
-
-                If UserSession.Role = "admin" OrElse UserSession.Role = "superadmin" Then
-                    UserSession.NamaProdi = "Seluruh Jurusan"
-                    UserSession.ProdiCode = "ALL"
-                    Dim dashboardAdmin As New AdminDashboardForm()
-                    dashboardAdmin.Show()
-                ElseIf UserSession.Role = "dosen" Then
-                    Dim dashboardDosen As New DosenDashboardForm()
-                    dashboardDosen.Show()
-                Else
-                    Dim dashboardMahasiswa As New Form1()
-                    dashboardMahasiswa.Show()
-                End If
-
-                txtPassword.Clear()
-                Me.Hide()
-                Return
-            End If
-
             Dim pesan As String = "Terjadi kendala saat menghubungkan ke database server:" & vbCrLf & vbCrLf &
                                   ex.Message & vbCrLf & vbCrLf &
                                   "Tips Penanganan:" & vbCrLf &
-                                  "1. Pastikan database server (LocalDB atau MySQL XAMPP) sudah berjalan." & vbCrLf &
+                                  "1. Pastikan database server (MySQL XAMPP) sudah berjalan." & vbCrLf &
                                   "2. Pastikan database 'edom_pbl' dan tabel-tabelnya sudah dibuat." & vbCrLf &
                                   "3. Cek pengaturan host, port, user, dan password pada file 'ModKoneksi.vb'."
             MessageBox.Show(pesan, "Gagal Koneksi Database", MessageBoxButtons.OK, MessageBoxIcon.Error)

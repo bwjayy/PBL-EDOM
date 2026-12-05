@@ -1,9 +1,20 @@
 Public Module EdomSelfCheck
 
     Public Sub RunAllChecks()
+        CheckConfigDefaults()
         CheckParseKelasList()
         CheckOfferingValidation()
         CheckPasswordHash()
+    End Sub
+
+    Private Sub CheckConfigDefaults()
+        If EdomEvaluationRepository.SemesterOptions.Length = 0 OrElse
+           EdomEvaluationRepository.SemesterOptions(0) <> EdomEvaluationRepository.ActiveSemester Then
+            Throw New Exception("ActiveSemester tidak sinkron dengan SemesterOptions(0).")
+        End If
+        If Not ModKoneksi.GetConnectionString().Contains(ModKoneksi.MySqlDatabase) Then
+            Throw New Exception("GetConnectionString tidak menyertakan MySqlDatabase.")
+        End If
     End Sub
 
     Private Sub CheckParseKelasList()

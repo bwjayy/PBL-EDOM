@@ -479,7 +479,7 @@ Partial Class DosenDashboardForm
         lblKpi2Title.Name = "lblKpi2Title"
         lblKpi2Title.Size = New System.Drawing.Size(139, 13)
         lblKpi2Title.TabIndex = 0
-        lblKpi2Title.Text = "PREDIKAT EVALUASI AI"
+        lblKpi2Title.Text = "PREDIKAT EVALUASI"
         '
         ' cardSkor
         '
@@ -524,11 +524,11 @@ Partial Class DosenDashboardForm
         lblKpi1Title.Name = "lblKpi1Title"
         lblKpi1Title.Size = New System.Drawing.Size(155, 13)
         lblKpi1Title.TabIndex = 0
-        lblKpi1Title.Text = "SKOR INDEKS EDOM (AI)"
+        lblKpi1Title.Text = "SKOR FUZZY EDOM"
         '
         ' pnlAiBanner
         '
-        pnlAiBanner.BackColor = System.Drawing.Color.FromArgb(CByte(239), CByte(246), CByte(255))
+        pnlAiBanner.BackColor = System.Drawing.Color.White
         pnlAiBanner.Controls.Add(lblAiDesc)
         pnlAiBanner.Controls.Add(lblAiTitle)
         pnlAiBanner.Location = New System.Drawing.Point(0, 0)
@@ -540,7 +540,7 @@ Partial Class DosenDashboardForm
         ' lblAiDesc
         '
         lblAiDesc.Font = New System.Drawing.Font("Segoe UI", 8.5F)
-        lblAiDesc.ForeColor = System.Drawing.Color.FromArgb(CByte(30), CByte(58), CByte(138))
+        lblAiDesc.ForeColor = System.Drawing.Color.FromArgb(CByte(71), CByte(85), CByte(105))
         lblAiDesc.Location = New System.Drawing.Point(18, 38)
         lblAiDesc.Name = "lblAiDesc"
         lblAiDesc.Size = New System.Drawing.Size(858, 36)
@@ -551,7 +551,7 @@ Partial Class DosenDashboardForm
         '
         lblAiTitle.AutoSize = True
         lblAiTitle.Font = New System.Drawing.Font("Segoe UI Semibold", 9.75F, System.Drawing.FontStyle.Bold)
-        lblAiTitle.ForeColor = System.Drawing.Color.FromArgb(CByte(30), CByte(58), CByte(138))
+        lblAiTitle.ForeColor = System.Drawing.Color.FromArgb(CByte(15), CByte(23), CByte(42))
         lblAiTitle.Location = New System.Drawing.Point(18, 14)
         lblAiTitle.Name = "lblAiTitle"
         lblAiTitle.Size = New System.Drawing.Size(325, 17)
@@ -573,9 +573,9 @@ Partial Class DosenDashboardForm
         ' lblBadgeProdi
         '
         lblBadgeProdi.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        lblBadgeProdi.BackColor = System.Drawing.Color.FromArgb(CByte(239), CByte(246), CByte(255))
+        lblBadgeProdi.BackColor = System.Drawing.Color.FromArgb(CByte(241), CByte(245), CByte(249))
         lblBadgeProdi.Font = New System.Drawing.Font("Segoe UI Semibold", 8.5F, System.Drawing.FontStyle.Bold)
-        lblBadgeProdi.ForeColor = System.Drawing.Color.FromArgb(CByte(37), CByte(99), CByte(235))
+        lblBadgeProdi.ForeColor = System.Drawing.Color.FromArgb(CByte(51), CByte(65), CByte(85))
         lblBadgeProdi.Location = New System.Drawing.Point(670, 20)
         lblBadgeProdi.Name = "lblBadgeProdi"
         lblBadgeProdi.Size = New System.Drawing.Size(260, 32)
@@ -592,7 +592,7 @@ Partial Class DosenDashboardForm
         lblBreadcrumbSub.Name = "lblBreadcrumbSub"
         lblBreadcrumbSub.Size = New System.Drawing.Size(269, 13)
         lblBreadcrumbSub.TabIndex = 1
-        lblBreadcrumbSub.Text = "Semester Gasal 2026/2027 • Evaluasi Dosen Jurusan TIK"
+        lblBreadcrumbSub.Text = "Semester 2026/2027 Ganjil • Evaluasi Dosen Jurusan TIK"
         '
         ' lblBreadcrumbTitle
         '

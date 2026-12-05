@@ -639,16 +639,6 @@ Public Module AkunRepository
     End Function
 
     ''' <summary>
-    ''' Autentikasi offline jika database server tidak aktif.
-    ''' </summary>
-    Public Function AuthenticateOffline(emailOrUser As String, password As String) As UserAccountModel
-        EnsureInitialized()
-        Dim trimmedEmail = emailOrUser.Trim()
-        Dim found = inMemoryAccounts.FirstOrDefault(Function(a) (a.Email.Equals(trimmedEmail, StringComparison.OrdinalIgnoreCase) OrElse a.Nama.Equals(trimmedEmail, StringComparison.OrdinalIgnoreCase)) AndAlso ModKoneksi.VerifyPassword(password, a.PasswordHash))
-        Return found
-    End Function
-
-    ''' <summary>
     ''' Mendapatkan nama prodi berdasarkan ID
     ''' </summary>
     Public Function GetProdiName(id As Integer) As String

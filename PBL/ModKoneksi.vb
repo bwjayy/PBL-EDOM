@@ -6,11 +6,25 @@ Imports MySql.Data.MySqlClient
 
 Public Module ModKoneksi
 
-    Public MySqlHost As String = "127.0.0.1"
-    Public MySqlPort As Integer = 3306
-    Public MySqlDatabase As String = "edom_pbl"
-    Public MySqlUser As String = "root"
-    Public MySqlPassword As String = ""
+    Public MySqlHost As String = GetEnvOrDefault("EDOM_DB_HOST", "127.0.0.1")
+    Public MySqlPort As Integer = GetEnvIntOrDefault("EDOM_DB_PORT", 3306)
+    Public MySqlDatabase As String = GetEnvOrDefault("EDOM_DB_NAME", "edom_pbl")
+    Public MySqlUser As String = GetEnvOrDefault("EDOM_DB_USER", "root")
+    Public MySqlPassword As String = GetEnvOrDefault("EDOM_DB_PASS", "", allowEmpty:=True)
+
+    Private Function GetEnvOrDefault(name As String, fallback As String, Optional allowEmpty As Boolean = False) As String
+        Dim val As String = Environment.GetEnvironmentVariable(name)
+        If val Is Nothing OrElse (Not allowEmpty AndAlso String.IsNullOrWhiteSpace(val)) Then Return fallback
+        Return If(allowEmpty, val, val.Trim())
+    End Function
+
+    Private Function GetEnvIntOrDefault(name As String, fallback As Integer) As Integer
+        Dim parsed As Integer
+        If Integer.TryParse(Environment.GetEnvironmentVariable(name), parsed) AndAlso parsed > 0 Then
+            Return parsed
+        End If
+        Return fallback
+    End Function
 
     Private Const Pbkdf2Prefix As String = "pbkdf2"
     Private Const Pbkdf2Iterations As Integer = 100000

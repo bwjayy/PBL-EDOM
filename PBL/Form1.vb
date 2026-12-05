@@ -9,14 +9,16 @@ Public Class Form1
     Private ReadOnly colorNavyHover As Color = Color.FromArgb(14, 48, 112)
     Private ReadOnly colorBorder As Color = Color.FromArgb(226, 232, 240)
     Private ReadOnly colorMuted As Color = Color.FromArgb(100, 116, 139)
+    Private ReadOnly colorSlateText As Color = Color.FromArgb(71, 85, 105)
+    Private ReadOnly colorSlateBg As Color = Color.FromArgb(241, 245, 249)
     Private ReadOnly colorDark As Color = Color.FromArgb(15, 23, 42)
-    Private ReadOnly colorAmber As Color = Color.FromArgb(217, 119, 6)
     Private ReadOnly colorAmberBg As Color = Color.FromArgb(254, 243, 199)
     Private ReadOnly colorAmberText As Color = Color.FromArgb(180, 83, 9)
-    Private ReadOnly colorGreen As Color = Color.FromArgb(5, 150, 105)
+    Private ReadOnly colorGreen As Color = Color.FromArgb(4, 120, 87)
     Private ReadOnly colorGreenBg As Color = Color.FromArgb(236, 253, 245)
-    Private ReadOnly colorBlue As Color = Color.FromArgb(37, 99, 235)
-    Private ReadOnly colorBlueBg As Color = Color.FromArgb(239, 246, 255)
+
+    ' shortcut: fixed semester deadline, move to edom_settings column when per-prodi deadlines are requested
+    Private Shared ReadOnly EdomDeadline As New DateTime(2026, 12, 23)
 
     Private currentTab As String = "ALL"
     Private edomLocked As Boolean = False
@@ -63,14 +65,12 @@ Public Class Form1
     End Sub
 
     Private Sub UpdateCountdownBadgeDefault()
-        Dim deadline As New DateTime(2026, 12, 23)
-        Dim sisaHari As Integer = (deadline - DateTime.Today).Days
-        If sisaHari > 0 AndAlso sisaHari <= 90 Then
+        lblKpi3Value.Text = EdomDeadline.ToString("d MMMM yyyy", New Globalization.CultureInfo("id-ID"))
+        Dim sisaHari As Integer = (EdomDeadline - DateTime.Today).Days
+        If sisaHari > 0 Then
             lblCountdownBadge.Text = "Sisa " & sisaHari.ToString() & " Hari Lagi"
-        ElseIf sisaHari <= 0 Then
-            lblCountdownBadge.Text = "Periode Berakhir"
         Else
-            lblCountdownBadge.Text = "Sisa " & sisaHari.ToString() & " Hari Lagi"
+            lblCountdownBadge.Text = "Periode Berakhir"
         End If
         lblCountdownBadge.BackColor = colorAmberBg
         lblCountdownBadge.ForeColor = Color.FromArgb(146, 64, 14)
@@ -127,7 +127,7 @@ Public Class Form1
 
     Private Sub LoadMahasiswaCourses()
         dgvEdom.Rows.Clear()
-        Dim semester As String = If(cboTahunAkademik.SelectedItem IsNot Nothing, cboTahunAkademik.SelectedItem.ToString(), "2026/2027 Ganjil")
+        Dim semester As String = If(cboTahunAkademik.SelectedItem IsNot Nothing, cboTahunAkademik.SelectedItem.ToString(), EdomEvaluationRepository.ActiveSemester)
         If lblTablePeriode IsNot Nothing Then lblTablePeriode.Text = "Semester " & semester
 
         Try
@@ -251,8 +251,8 @@ Public Class Form1
             Dim statusText As String = If(dgvEdom.Rows(e.RowIndex).Cells(3).Value IsNot Nothing, dgvEdom.Rows(e.RowIndex).Cells(3).Value.ToString(), "")
             Dim isSelesai As Boolean = statusText.Contains("Sudah Terisi")
 
-            Dim btnBg As Color = If(isSelesai, Color.FromArgb(241, 245, 249), If(edomLocked, Color.FromArgb(226, 232, 240), colorNavy))
-            Dim btnFore As Color = If(isSelesai, colorGreen, If(edomLocked, colorMuted, Color.White))
+            Dim btnBg As Color = If(isSelesai, colorSlateBg, If(edomLocked, Color.FromArgb(226, 232, 240), colorNavy))
+            Dim btnFore As Color = If(isSelesai, colorGreen, If(edomLocked, colorSlateText, Color.White))
             Dim btnText As String = If(isSelesai, "✓ Selesai", If(edomLocked, "EDOM Dikunci", "Isi Kuisioner"))
 
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
@@ -271,44 +271,62 @@ Public Class Form1
     End Sub
 
     Private Sub dgvEdom_CellClick(sender As Object, e As DataGridViewCellEventArgs) Handles dgvEdom.CellClick
-        If e.RowIndex < 0 Then Return
-        If e.ColumnIndex = 4 Then
-            RefreshEdomLockStatus()
-            Dim row = dgvEdom.Rows(e.RowIndex)
-            Dim offering = TryCast(row.Tag, CourseOfferingItem)
-            If offering Is Nothing Then Return
+        If e.RowIndex < 0 OrElse e.ColumnIndex <> 4 Then Return
+        OpenKuisionerForRow(e.RowIndex)
+    End Sub
 
-            Dim status = If(row.Cells(3).Value IsNot Nothing, row.Cells(3).Value.ToString(), "")
-
-            If edomLocked Then
-                MessageBox.Show("Periode pengisian EDOM telah dikunci oleh admin program studi.", "EDOM Dikunci", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                Return
-            End If
-
-            If status.Contains("Sudah Terisi") OrElse offering.SudahTerisi Then
-                MessageBox.Show("Kuisioner untuk mata kuliah ini sudah selesai diisi.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                Return
-            End If
-
-            Using overlay As New Form()
-                overlay.StartPosition = FormStartPosition.Manual
-                overlay.FormBorderStyle = FormBorderStyle.None
-                overlay.Opacity = 0.5R
-                overlay.BackColor = Color.FromArgb(15, 23, 42)
-                overlay.ShowInTaskbar = False
-                overlay.Bounds = Me.Bounds
-
-                overlay.Show(Me)
-
-                Using popup As New KuisionerModalForm(offering.OfferingId, offering.DisplayMatkul, offering.DosenNama)
-                    If popup.ShowDialog(overlay) = DialogResult.OK Then
-                        LoadMahasiswaCourses()
-                    End If
-                End Using
-
-                overlay.Close()
-            End Using
+    Private Sub dgvEdom_KeyDown(sender As Object, e As KeyEventArgs) Handles dgvEdom.KeyDown
+        If e.KeyCode = Keys.Space AndAlso dgvEdom.CurrentRow IsNot Nothing Then
+            e.SuppressKeyPress = True
+            OpenKuisionerForRow(dgvEdom.CurrentRow.Index)
         End If
+    End Sub
+
+    Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+        If keyData = Keys.Enter AndAlso dgvEdom IsNot Nothing AndAlso dgvEdom.Focused AndAlso dgvEdom.CurrentRow IsNot Nothing Then
+            OpenKuisionerForRow(dgvEdom.CurrentRow.Index)
+            Return True
+        End If
+        Return MyBase.ProcessCmdKey(msg, keyData)
+    End Function
+
+    Private Sub OpenKuisionerForRow(rowIndex As Integer)
+        If rowIndex < 0 OrElse rowIndex >= dgvEdom.Rows.Count Then Return
+        RefreshEdomLockStatus()
+        Dim row = dgvEdom.Rows(rowIndex)
+        Dim offering = TryCast(row.Tag, CourseOfferingItem)
+        If offering Is Nothing Then Return
+
+        Dim status = If(row.Cells(3).Value IsNot Nothing, row.Cells(3).Value.ToString(), "")
+
+        If edomLocked Then
+            MessageBox.Show("Periode pengisian EDOM telah dikunci oleh admin program studi.", "EDOM Dikunci", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Return
+        End If
+
+        If status.Contains("Sudah Terisi") OrElse offering.SudahTerisi Then
+            MessageBox.Show("Kuisioner untuk mata kuliah ini sudah selesai diisi.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Return
+        End If
+
+        Using overlay As New Form()
+            overlay.StartPosition = FormStartPosition.Manual
+            overlay.FormBorderStyle = FormBorderStyle.None
+            overlay.Opacity = 0.5R
+            overlay.BackColor = Color.FromArgb(15, 23, 42)
+            overlay.ShowInTaskbar = False
+            overlay.Bounds = Me.Bounds
+
+            overlay.Show(Me)
+
+            Using popup As New KuisionerModalForm(offering.OfferingId, offering.DisplayMatkul, offering.DosenNama)
+                If popup.ShowDialog(overlay) = DialogResult.OK Then
+                    LoadMahasiswaCourses()
+                End If
+            End Using
+
+            overlay.Close()
+        End Using
     End Sub
 
     Private Sub UpdateProgressKpi()
@@ -320,7 +338,10 @@ Public Class Form1
         Next
 
         Dim percent As Integer = If(totalCount > 0, CInt((doneCount / totalCount) * 100), 0)
+        Dim isComplete As Boolean = (totalCount > 0 AndAlso doneCount >= totalCount)
         lblKpi2Value.Text = doneCount.ToString() & " / " & totalCount.ToString() & " Selesai (" & percent.ToString() & "%)"
+        lblKpi2Value.ForeColor = If(isComplete, colorGreen, colorNavy)
+        pnlProgressBarFill.BackColor = If(isComplete, colorGreen, colorNavy)
         pnlProgressBarFill.Width = CInt((percent / 100.0!) * pnlProgressBarBg.Width)
         btnTabPending.Text = "Belum Terisi (" & (totalCount - doneCount).ToString() & ")"
     End Sub
@@ -377,15 +398,15 @@ Public Class Form1
     End Sub
 
     Private Sub cardTotalMatkul_Paint(sender As Object, e As PaintEventArgs) Handles cardTotalMatkul.Paint
-        DrawKpiCard(cardTotalMatkul, e.Graphics, colorBlueBg, colorBlue, 1)
+        DrawKpiCard(cardTotalMatkul, e.Graphics, colorSlateBg, colorNavy, 1)
     End Sub
 
     Private Sub cardProgress_Paint(sender As Object, e As PaintEventArgs) Handles cardProgress.Paint
-        DrawKpiCard(cardProgress, e.Graphics, colorAmberBg, colorAmber, 2)
+        DrawKpiCard(cardProgress, e.Graphics, colorSlateBg, colorNavy, 2)
     End Sub
 
     Private Sub cardDeadline_Paint(sender As Object, e As PaintEventArgs) Handles cardDeadline.Paint
-        DrawKpiCard(cardDeadline, e.Graphics, colorGreenBg, colorGreen, 3)
+        DrawKpiCard(cardDeadline, e.Graphics, colorSlateBg, colorNavy, 3)
     End Sub
 
     Private Sub DrawKpiCard(card As Panel, g As Graphics, badgeBg As Color, iconColor As Color, iconType As Integer)
@@ -430,9 +451,14 @@ Public Class Form1
     Private Sub pnlAlert_Paint(sender As Object, e As PaintEventArgs) Handles pnlAlert.Paint
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnlAlert.Width - 1, pnlAlert.Height - 1)
-        Using path As GraphicsPath = GetRoundedPath(rect, 8), br As New SolidBrush(Color.FromArgb(239, 246, 255)), penBdr As New Pen(Color.FromArgb(191, 219, 254), 1.0!)
+        Using path As GraphicsPath = GetRoundedPath(rect, 8), br As New SolidBrush(Color.White), penBdr As New Pen(colorBorder, 1.0!)
             e.Graphics.FillPath(br, path)
             e.Graphics.DrawPath(penBdr, path)
+            e.Graphics.SetClip(path)
+            Using brAccent As New SolidBrush(colorNavy)
+                e.Graphics.FillRectangle(brAccent, 0, 0, 4, pnlAlert.Height)
+            End Using
+            e.Graphics.ResetClip()
         End Using
     End Sub
 
@@ -456,8 +482,8 @@ Public Class Form1
         currentTab = "ALL"
         btnTabAll.BackColor = colorNavy
         btnTabAll.ForeColor = Color.White
-        btnTabPending.BackColor = Color.FromArgb(241, 245, 249)
-        btnTabPending.ForeColor = colorMuted
+        btnTabPending.BackColor = colorSlateBg
+        btnTabPending.ForeColor = colorSlateText
         ApplyFilter()
     End Sub
 
@@ -465,8 +491,8 @@ Public Class Form1
         currentTab = "PENDING"
         btnTabPending.BackColor = colorNavy
         btnTabPending.ForeColor = Color.White
-        btnTabAll.BackColor = Color.FromArgb(241, 245, 249)
-        btnTabAll.ForeColor = colorMuted
+        btnTabAll.BackColor = colorSlateBg
+        btnTabAll.ForeColor = colorSlateText
         ApplyFilter()
     End Sub
 

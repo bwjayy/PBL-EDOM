@@ -11,8 +11,12 @@ Public Class AdminDashboardForm
     Private ReadOnly colorBorder As Color = Color.FromArgb(226, 232, 240)
     Private ReadOnly colorMuted As Color = Color.FromArgb(100, 116, 139)
     Private ReadOnly colorDark As Color = Color.FromArgb(15, 23, 42)
-    Private ReadOnly colorBlue As Color = Color.FromArgb(37, 99, 235)
-    Private ReadOnly colorBlueBg As Color = Color.FromArgb(239, 246, 255)
+    Private ReadOnly colorGreen As Color = Color.FromArgb(4, 120, 87)
+    Private ReadOnly colorGreenBg As Color = Color.FromArgb(236, 253, 245)
+    Private ReadOnly colorRed As Color = Color.FromArgb(185, 28, 28)
+    Private ReadOnly colorRedBg As Color = Color.FromArgb(254, 242, 242)
+    Private ReadOnly colorSlate As Color = Color.FromArgb(51, 65, 85)
+    Private ReadOnly colorSlateBg As Color = Color.FromArgb(241, 245, 249)
 
     Private currentTab As String = "DOSEN" ' "DOSEN" atau "MAHASISWA"
     Private dtSource As DataTable = Nothing
@@ -118,10 +122,10 @@ Public Class AdminDashboardForm
 
             Dim locked = EdomLockService.IsLocked(studyProgramId)
             lblEdomLockStatus.Text = If(locked, "EDOM TERKUNCI", "EDOM TERBUKA")
-            lblEdomLockStatus.ForeColor = If(locked, Color.FromArgb(185, 28, 28), Color.FromArgb(5, 150, 105))
+            lblEdomLockStatus.ForeColor = If(locked, colorRed, colorGreen)
             lblEdomLockDescription.Text = If(locked, "Mahasiswa tidak dapat mengisi atau mengirim evaluasi.", "Pengisian EDOM masih dibuka untuk mahasiswa prodi ini.")
             btnEdomLock.Text = If(locked, "Buka Kembali", "Kunci EDOM")
-            btnEdomLock.BackColor = If(locked, colorNavy, Color.FromArgb(185, 28, 28))
+            btnEdomLock.BackColor = If(locked, colorNavy, colorRed)
             btnEdomLock.Enabled = String.Equals(UserSession.Role, "admin", StringComparison.OrdinalIgnoreCase)
         Catch ex As Exception
             lblEdomLockStatus.Text = "Status EDOM tidak tersedia"
@@ -164,7 +168,8 @@ Public Class AdminDashboardForm
             }
             Dim result = ModKoneksi.ExecuteScalar("SELECT id FROM study_programs WHERE name = @name", parameters)
             If result IsNot Nothing AndAlso result IsNot DBNull.Value Then Return Convert.ToInt32(result)
-        Catch
+        Catch ex As Exception
+            Diagnostics.Debug.WriteLine("GetSelectedStudyProgramId: " & ex.Message)
         End Try
 
         Select Case cmbFilterProdi.SelectedItem.ToString().Trim().ToLower()
@@ -194,7 +199,8 @@ Public Class AdminDashboardForm
                     "Rekayasa Keamanan Siber"
                 })
             End If
-        Catch
+        Catch ex As Exception
+            Diagnostics.Debug.WriteLine("PopulateProdiFilter: " & ex.Message)
             cmbFilterProdi.Items.AddRange(New Object() {
                 "Teknik Informatika",
                 "Teknik Multimedia dan Jaringan",
@@ -389,7 +395,7 @@ Public Class AdminDashboardForm
                 "ORDER BY u.name ASC"
 
             Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql)
-            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+            If dt IsNot Nothing Then
                 Dim no As Integer = 1
                 For Each r As DataRow In dt.Rows
                     Dim dosenId As Long = Convert.ToInt64(r("id"))
@@ -407,29 +413,16 @@ Public Class AdminDashboardForm
                     no += 1
                 Next
                 lblKpi1Value.Text = dt.Rows.Count.ToString() & " Dosen"
+                lblKpi1Sub.Text = "Homebase prodi aktif semester ini"
                 FilterData()
                 Return
             End If
         Catch ex As Exception
+            Diagnostics.Debug.WriteLine("LoadDataDosen: " & ex.Message)
         End Try
 
-        ' Fallback mock data jika database belum terkoneksi
-        Dim mockDosen = {
-            New Object() {1, "-", "Anggi Mardiyono", "Teknik Informatika", "1 MK (1 Kelas)", "anggi.mardiyono@pnj.ac.id", "Aktif"},
-            New Object() {2, "0014088202", "Anita Hidayati, S.Kom., M.Kom.", "Teknik Informatika", "1 MK (1 Kelas)", "anita.hidayati@pnj.ac.id", "Aktif"},
-            New Object() {3, "0022037901", "Asep Taufik Muharram, S.T., M.Kom.", "Teknik Informatika", "1 MK (1 Kelas)", "asep.taufik@pnj.ac.id", "Aktif"},
-            New Object() {4, "0012057801", "Dr. Bambang Warsuta, S.Kom., M.T.", "Teknik Informatika", "1 MK (1 Kelas)", "bambang.warsuta@pnj.ac.id", "Aktif"},
-            New Object() {5, "0018098503", "Chairul Fikri, S.T., M.Sc.", "Teknik Informatika", "1 MK (1 Kelas)", "chairul.fikri@pnj.ac.id", "Aktif"},
-            New Object() {6, "0025118704", "Defiana Arnaldy, S.Kom., M.Si.", "Teknik Informatika", "1 MK (1 Kelas)", "defiana.arnaldy@pnj.ac.id", "Aktif"},
-            New Object() {7, "-", "Fajar Septian", "Teknik Informatika", "1 MK (1 Kelas)", "fajar.septian@pnj.ac.id", "Aktif"},
-            New Object() {8, "-", "Iwan Sonjaya", "Teknik Informatika", "1 MK (1 Kelas)", "iwan.sonjaya@pnj.ac.id", "Aktif"},
-            New Object() {9, "-", "Risna Sari", "Teknik Informatika", "1 MK (1 Kelas)", "risna.sari@pnj.ac.id", "Aktif"},
-            New Object() {10, "-", "Rizki Elisa Nalawati", "Teknik Informatika", "1 MK (1 Kelas)", "rizki.elisa@pnj.ac.id", "Aktif"}
-        }
-        For Each r In mockDosen
-            dgvAdminData.Rows.Add(r)
-        Next
-        lblKpi1Value.Text = mockDosen.Length.ToString() & " Dosen"
+        lblKpi1Value.Text = "- Dosen"
+        lblKpi1Sub.Text = "Menunggu koneksi database"
         FilterData()
     End Sub
 
@@ -437,8 +430,9 @@ Public Class AdminDashboardForm
         Try
             Dim totalKelas = EdomEvaluationRepository.GetTotalOfferingsCount()
             lblKpi3Value.Text = totalKelas.ToString() & " Kelas Aktif"
-            lblKpi3Sub.Text = "Semester 2026/2027 Ganjil"
-        Catch
+            lblKpi3Sub.Text = "Semester " & EdomEvaluationRepository.ActiveSemester
+        Catch ex As Exception
+            Diagnostics.Debug.WriteLine("RefreshTotalKelasKpi: " & ex.Message)
             lblKpi3Value.Text = "- Kelas Aktif"
             lblKpi3Sub.Text = "Menunggu koneksi database"
         End Try
@@ -454,40 +448,53 @@ Public Class AdminDashboardForm
 
         Dim pct As Integer = CInt(Math.Round((selesaiMhs * 100.0) / totalMhs))
         lblKpi2Sub.Text = $"{pct}% ({selesaiMhs}/{totalMhs}) telah menyelesaikan EDOM"
-        lblKpi2Sub.ForeColor = If(pct > 0, Color.FromArgb(4, 120, 87), colorMuted)
+        lblKpi2Sub.ForeColor = If(pct > 0, colorGreen, colorMuted)
     End Sub
+
+    Private Function FetchMahasiswaEdomSummary() As DataTable
+        EdomEvaluationRepository.EnsureTablesReady()
+        Dim sql As String =
+            "SELECT u.id, u.name, mp.nim, mp.angkatan, u.email, " &
+            "       COALESCE(sp.name, 'Umum') AS prodi_name, " &
+            "       (SELECT COUNT(*) FROM course_offerings co " &
+            "        INNER JOIN users du ON du.id = co.dosen_id " &
+            "        WHERE co.study_program_id = u.study_program_id " &
+            "          AND co.semester = @semester " &
+            "          AND COALESCE(du.is_deleted, 0) = 0 " &
+            "          AND (COALESCE(TRIM(mp.kelas), '') = '' OR UPPER(co.kelas) = UPPER(TRIM(mp.kelas)))) AS total_mk, " &
+            "       (SELECT COUNT(DISTINCT a.offering_id) " &
+            "        FROM edom_answers a " &
+            "        INNER JOIN course_offerings co ON co.id = a.offering_id " &
+            "        INNER JOIN users du ON du.id = co.dosen_id " &
+            "        WHERE a.mahasiswa_id = u.id " &
+            "          AND co.study_program_id = u.study_program_id " &
+            "          AND co.semester = @semester " &
+            "          AND COALESCE(du.is_deleted, 0) = 0 " &
+            "          AND (COALESCE(TRIM(mp.kelas), '') = '' OR UPPER(co.kelas) = UPPER(TRIM(mp.kelas)))) AS terisi_mk " &
+            "FROM users u " &
+            "INNER JOIN mahasiswa_profiles mp ON u.id = mp.user_id " &
+            "LEFT JOIN study_programs sp ON u.study_program_id = sp.id " &
+            "WHERE u.role = 'mahasiswa' AND COALESCE(u.is_deleted, 0) = 0 " &
+            "ORDER BY u.name ASC"
+        Dim p As New Dictionary(Of String, Object) From {{"semester", EdomEvaluationRepository.ActiveSemester}}
+        Return ModKoneksi.ExecuteQuery(sql, p)
+    End Function
 
     Private Sub RefreshMahasiswaKpi()
         Try
-            EdomEvaluationRepository.EnsureTablesReady()
-            Dim sql As String =
-                "SELECT COUNT(*) AS total_mhs, " &
-                "       COALESCE(SUM(CASE WHEN total_mk > 0 AND terisi_mk >= total_mk THEN 1 ELSE 0 END), 0) AS selesai_mhs " &
-                "FROM (" &
-                "    SELECT u.id, " &
-                "           (SELECT COUNT(*) FROM course_offerings co " &
-                "            WHERE co.study_program_id = u.study_program_id " &
-                "              AND co.semester = '2026/2027 Ganjil') AS total_mk, " &
-                "           (SELECT COUNT(DISTINCT a.offering_id) " &
-                "            FROM edom_answers a " &
-                "            INNER JOIN course_offerings co ON co.id = a.offering_id " &
-                "            WHERE a.mahasiswa_id = u.id " &
-                "              AND co.study_program_id = u.study_program_id " &
-                "              AND co.semester = '2026/2027 Ganjil') AS terisi_mk " &
-                "    FROM users u " &
-                "    INNER JOIN mahasiswa_profiles mp ON u.id = mp.user_id " &
-                "    WHERE u.role = 'mahasiswa' AND COALESCE(u.is_deleted, 0) = 0" &
-                ") t"
-
-            Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql)
-            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
-                Dim r = dt.Rows(0)
-                Dim totalMhs As Integer = If(IsDBNull(r("total_mhs")), 0, Convert.ToInt32(r("total_mhs")))
-                Dim selesaiMhs As Integer = If(IsDBNull(r("selesai_mhs")), 0, Convert.ToInt32(r("selesai_mhs")))
-                UpdateMahasiswaKpi(totalMhs, selesaiMhs)
+            Dim dt As DataTable = FetchMahasiswaEdomSummary()
+            If dt IsNot Nothing Then
+                Dim selesaiMhs As Integer = 0
+                For Each r As DataRow In dt.Rows
+                    Dim totalMk As Integer = If(IsDBNull(r("total_mk")), 0, Convert.ToInt32(r("total_mk")))
+                    Dim terisiMk As Integer = If(IsDBNull(r("terisi_mk")), 0, Convert.ToInt32(r("terisi_mk")))
+                    If totalMk > 0 AndAlso terisiMk >= totalMk Then selesaiMhs += 1
+                Next
+                UpdateMahasiswaKpi(dt.Rows.Count, selesaiMhs)
                 Return
             End If
-        Catch
+        Catch ex As Exception
+            Diagnostics.Debug.WriteLine("RefreshMahasiswaKpi: " & ex.Message)
         End Try
 
         lblKpi2Value.Text = "- Mahasiswa"
@@ -511,27 +518,8 @@ Public Class AdminDashboardForm
         RefreshTotalKelasKpi()
 
         Try
-            EdomEvaluationRepository.EnsureTablesReady()
-            Dim sql As String =
-                "SELECT u.id, u.name, mp.nim, mp.angkatan, u.email, " &
-                "       COALESCE(sp.name, 'Umum') AS prodi_name, " &
-                "       (SELECT COUNT(*) FROM course_offerings co " &
-                "        WHERE co.study_program_id = u.study_program_id " &
-                "          AND co.semester = '2026/2027 Ganjil') AS total_mk, " &
-                "       (SELECT COUNT(DISTINCT a.offering_id) " &
-                "        FROM edom_answers a " &
-                "        INNER JOIN course_offerings co ON co.id = a.offering_id " &
-                "        WHERE a.mahasiswa_id = u.id " &
-                "          AND co.study_program_id = u.study_program_id " &
-                "          AND co.semester = '2026/2027 Ganjil') AS terisi_mk " &
-                "FROM users u " &
-                "INNER JOIN mahasiswa_profiles mp ON u.id = mp.user_id " &
-                "LEFT JOIN study_programs sp ON u.study_program_id = sp.id " &
-                "WHERE u.role = 'mahasiswa' AND COALESCE(u.is_deleted, 0) = 0 " &
-                "ORDER BY u.name ASC"
-
-            Dim dt As DataTable = ModKoneksi.ExecuteQuery(sql)
-            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+            Dim dt As DataTable = FetchMahasiswaEdomSummary()
+            If dt IsNot Nothing Then
                 Dim no As Integer = 1
                 Dim selesaiMhs As Integer = 0
                 For Each r As DataRow In dt.Rows
@@ -561,22 +549,12 @@ Public Class AdminDashboardForm
                 Return
             End If
         Catch ex As Exception
+            Diagnostics.Debug.WriteLine("LoadDataMahasiswa: " & ex.Message)
         End Try
 
-        ' Fallback mock data mahasiswa
-        Dim mockMhs = {
-            New Object() {1, "2207421035", "Muhammad Rahmat", "Teknik Informatika", "2022", "rahmat.ti@pnj.ac.id", "Selesai"},
-            New Object() {2, "2207421001", "Ahmad Fauzi", "Teknik Multimedia dan Jaringan", "2022", "ahmad.fauzi@pnj.ac.id", "Selesai"},
-            New Object() {3, "2207421002", "Bima Arya Prasetya", "Teknik Multimedia Digital", "2022", "bima.arya@pnj.ac.id", "Belum Lengkap"},
-            New Object() {4, "2207421003", "Citra Kirana Lestari", "Rekayasa Keamanan Siber", "2022", "citra.lestari@pnj.ac.id", "Selesai"},
-            New Object() {5, "2207421004", "Dinda Ayu Rahmawati", "Teknik Informatika", "2022", "dinda.ayu@pnj.ac.id", "Selesai"}
-        }
-        Dim mockSelesai As Integer = 0
-        For Each r In mockMhs
-            dgvAdminData.Rows.Add(r)
-            If CStr(r(6)) = "Selesai" Then mockSelesai += 1
-        Next
-        UpdateMahasiswaKpi(mockMhs.Length, mockSelesai)
+        lblKpi2Value.Text = "- Mahasiswa"
+        lblKpi2Sub.Text = "Menunggu koneksi database"
+        lblKpi2Sub.ForeColor = colorMuted
         FilterData()
     End Sub
 
@@ -832,9 +810,7 @@ Public Class AdminDashboardForm
         End If
     End Sub
 
-    ' ==========================================================
-    ' MANAJEMEN AKUN VIEW & CRUD (Khusus Role Admin)
-    ' ==========================================================
+    ' Manajemen akun view dan CRUD khusus role admin
     Private Sub InitManajemenAkunView()
         If pnlContentAkun IsNot Nothing Then Return
 
@@ -846,9 +822,9 @@ Public Class AdminDashboardForm
 
         ' KPI Row
         pnlAkunKpiRow = New Panel With {.Location = New Point(0, 0), .Size = New Size(896, 120)}
-        cardAkunTotal = CreateKpiCard("TOTAL AKUN TERDAFTAR", "0 Akun", "Sivitas akademika aktif", Color.FromArgb(37, 99, 235), lblAkunTotalValue)
-        cardAkunDosen = CreateKpiCard("AKUN DOSEN", "0 Dosen", "Dosen pengajar aktif", Color.FromArgb(5, 150, 105), lblAkunDosenValue)
-        cardAkunMhs = CreateKpiCard("AKUN MAHASISWA", "0 Mahasiswa", "Mahasiswa pengisi EDOM", Color.FromArgb(217, 119, 6), lblAkunMhsValue)
+        cardAkunTotal = CreateKpiCard("TOTAL AKUN TERDAFTAR", "0 Akun", "Sivitas akademika aktif", colorMuted, lblAkunTotalValue)
+        cardAkunDosen = CreateKpiCard("AKUN DOSEN", "0 Dosen", "Dosen pengajar aktif", colorMuted, lblAkunDosenValue)
+        cardAkunMhs = CreateKpiCard("AKUN MAHASISWA", "0 Mahasiswa", "Mahasiswa pengisi EDOM", colorMuted, lblAkunMhsValue)
 
         pnlAkunKpiRow.Controls.Add(cardAkunMhs)
         pnlAkunKpiRow.Controls.Add(cardAkunDosen)
@@ -959,6 +935,7 @@ Public Class AdminDashboardForm
 
         ' DataGridView Akun
         dgvAkun = New DataGridView With {
+            .Name = "dgvAkun",
             .Dock = DockStyle.Fill,
             .AllowUserToAddRows = False,
             .AllowUserToDeleteRows = False,
@@ -986,7 +963,8 @@ Public Class AdminDashboardForm
 
         InitDgvAkunColumns()
         AddHandler dgvAkun.CellPainting, AddressOf dgvAkun_CellPainting
-        AddHandler dgvAkun.CellClick, AddressOf dgvAkun_CellClick
+        AddHandler dgvAkun.CellMouseClick, AddressOf dgvAkun_CellMouseClick
+        AddHandler dgvAkun.KeyDown, AddressOf dgvAkun_KeyDown
 
         pnlAkunTableCard.Controls.Add(dgvAkun)
         pnlAkunTableCard.Controls.Add(pnlAkunFilterToolbar)
@@ -1213,15 +1191,13 @@ Public Class AdminDashboardForm
             e.PaintBackground(e.CellBounds, True)
             Dim isDosen = e.Value.ToString().ToLower().Contains("dosen")
             Dim pillRect As New Rectangle(e.CellBounds.X + (e.CellBounds.Width - 84) \ 2, e.CellBounds.Y + (e.CellBounds.Height - 24) \ 2, 84, 24)
-            Dim bgPill = If(isDosen, Color.FromArgb(239, 246, 255), Color.FromArgb(236, 253, 245))
-            Dim txtPill = If(isDosen, Color.FromArgb(29, 78, 216), Color.FromArgb(4, 120, 87))
 
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
-            Using path = GetRoundedPath(pillRect, 12), brBg As New SolidBrush(bgPill)
+            Using path = GetRoundedPath(pillRect, 12), brBg As New SolidBrush(colorSlateBg)
                 e.Graphics.FillPath(brBg, path)
             End Using
             Using fontPill As New Font("Segoe UI Semibold", 8.0!, FontStyle.Bold),
-                  brText As New SolidBrush(txtPill),
+                  brText As New SolidBrush(colorSlate),
                   sf As New StringFormat With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
                 e.Graphics.DrawString(If(isDosen, "Dosen", "Mahasiswa"), fontPill, brText, pillRect, sf)
             End Using
@@ -1234,8 +1210,8 @@ Public Class AdminDashboardForm
             e.PaintBackground(e.CellBounds, True)
             Dim isNonaktif = e.Value.ToString().ToLower().Contains("nonaktif")
             Dim pillRect As New Rectangle(e.CellBounds.X + (e.CellBounds.Width - 76) \ 2, e.CellBounds.Y + (e.CellBounds.Height - 24) \ 2, 76, 24)
-            Dim bgPill = If(isNonaktif, Color.FromArgb(254, 242, 242), Color.FromArgb(236, 253, 245))
-            Dim txtPill = If(isNonaktif, Color.FromArgb(220, 38, 38), Color.FromArgb(4, 120, 87))
+            Dim bgPill = If(isNonaktif, colorRedBg, colorGreenBg)
+            Dim txtPill = If(isNonaktif, colorRed, colorGreen)
 
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
             Using path = GetRoundedPath(pillRect, 12), brBg As New SolidBrush(bgPill)
@@ -1278,26 +1254,26 @@ Public Class AdminDashboardForm
             If Not isDeleted Then
                 Dim hapusRect As New Rectangle(e.CellBounds.X + 62, btnY, 58, btnH)
                 Using pathHapus = GetRoundedPath(hapusRect, 5),
-                      brHapusBg As New SolidBrush(Color.FromArgb(254, 242, 242)),
+                      brHapusBg As New SolidBrush(colorRedBg),
                       penHapusBdr As New Pen(Color.FromArgb(254, 202, 202), 1.0!)
                     e.Graphics.FillPath(brHapusBg, pathHapus)
                     e.Graphics.DrawPath(penHapusBdr, pathHapus)
                 End Using
                 Using fontBtn As New Font("Segoe UI Semibold", 8.0!, FontStyle.Bold),
-                      brText As New SolidBrush(Color.FromArgb(220, 38, 38)),
+                      brText As New SolidBrush(colorRed),
                       sf As New StringFormat With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
                     e.Graphics.DrawString("Hapus", fontBtn, brText, hapusRect, sf)
                 End Using
             Else
                 Dim pulihkanRect As New Rectangle(e.CellBounds.X + 62, btnY, 70, btnH)
                 Using pathRestore = GetRoundedPath(pulihkanRect, 5),
-                      brRestoreBg As New SolidBrush(Color.FromArgb(236, 253, 245)),
+                      brRestoreBg As New SolidBrush(colorGreenBg),
                       penRestoreBdr As New Pen(Color.FromArgb(167, 243, 208), 1.0!)
                     e.Graphics.FillPath(brRestoreBg, pathRestore)
                     e.Graphics.DrawPath(penRestoreBdr, pathRestore)
                 End Using
                 Using fontBtn As New Font("Segoe UI Semibold", 8.0!, FontStyle.Bold),
-                      brText As New SolidBrush(Color.FromArgb(5, 150, 105)),
+                      brText As New SolidBrush(colorGreen),
                       sf As New StringFormat With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
                     e.Graphics.DrawString("Pulihkan", fontBtn, brText, pulihkanRect, sf)
                 End Using
@@ -1308,52 +1284,64 @@ Public Class AdminDashboardForm
         End If
     End Sub
 
-    Private Sub dgvAkun_CellClick(sender As Object, e As DataGridViewCellEventArgs)
-        If e.RowIndex < 0 Then Return
+    Private Sub dgvAkun_CellMouseClick(sender As Object, e As DataGridViewCellMouseEventArgs)
+        If e.RowIndex < 0 OrElse e.Button <> MouseButtons.Left Then Return
         If e.ColumnIndex = 7 Then
-            Dim row = dgvAkun.Rows(e.RowIndex)
-            Dim targetAcc = TryCast(row.Tag, UserAccountModel)
+            Dim targetAcc = TryCast(dgvAkun.Rows(e.RowIndex).Tag, UserAccountModel)
             If targetAcc Is Nothing Then Return
 
-            Dim clickPt = dgvAkun.PointToClient(Cursor.Position)
-            Dim cellDisplay = dgvAkun.GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, False)
-            Dim relX = clickPt.X - cellDisplay.X
-
+            Dim relX = e.X
             If relX >= 6 AndAlso relX <= 56 Then
-                ' EDIT AKUN
                 ShowAkunModal(targetAcc)
             ElseIf relX >= 62 AndAlso relX <= 136 Then
-                If Not targetAcc.IsDeleted Then
-                    ' SOFT DELETE AKUN
-                    Dim konfirmasi = MessageBox.Show(
-                        "Apakah Anda yakin ingin menonaktifkan akun '" & targetAcc.Nama & "' (" & targetAcc.Role & ")?" & vbCrLf & vbCrLf &
-                        "Catatan: Tindakan ini bersifat Soft Delete. Akun akan dinonaktifkan sehingga tidak dapat masuk ke sistem, namun seluruh data tetap tersimpan.",
-                        "Konfirmasi Nonaktifkan Akun", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
+                ToggleAkunSoftDelete(targetAcc)
+            End If
+        End If
+    End Sub
 
-                    If konfirmasi = DialogResult.Yes Then
-                        Dim err As String = ""
-                        If AkunRepository.SoftDeleteAccount(targetAcc.Id, err) Then
-                            MessageBox.Show("Akun '" & targetAcc.Nama & "' berhasil dinonaktifkan.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                            LoadDataAkun()
-                        Else
-                            MessageBox.Show("Gagal menonaktifkan akun: " & err, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)
-                        End If
-                    End If
+    Private Sub dgvAkun_KeyDown(sender As Object, e As KeyEventArgs)
+        If dgvAkun.CurrentRow Is Nothing Then Return
+        Dim targetAcc = TryCast(dgvAkun.CurrentRow.Tag, UserAccountModel)
+        If targetAcc Is Nothing Then Return
+
+        If e.KeyCode = Keys.Enter Then
+            e.SuppressKeyPress = True
+            ShowAkunModal(targetAcc)
+        ElseIf e.KeyCode = Keys.Delete Then
+            e.SuppressKeyPress = True
+            ToggleAkunSoftDelete(targetAcc)
+        End If
+    End Sub
+
+    Private Sub ToggleAkunSoftDelete(targetAcc As UserAccountModel)
+        If targetAcc Is Nothing Then Return
+        If Not targetAcc.IsDeleted Then
+            Dim konfirmasi = MessageBox.Show(
+                "Apakah Anda yakin ingin menonaktifkan akun '" & targetAcc.Nama & "' (" & targetAcc.Role & ")?" & vbCrLf & vbCrLf &
+                "Catatan: Tindakan ini bersifat Soft Delete. Akun akan dinonaktifkan sehingga tidak dapat masuk ke sistem, namun seluruh data tetap tersimpan.",
+                "Konfirmasi Nonaktifkan Akun", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
+
+            If konfirmasi = DialogResult.Yes Then
+                Dim err As String = ""
+                If AkunRepository.SoftDeleteAccount(targetAcc.Id, err) Then
+                    MessageBox.Show("Akun '" & targetAcc.Nama & "' berhasil dinonaktifkan.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                    LoadDataAkun()
                 Else
-                    ' PULIHKAN AKUN
-                    Dim konfirmasi = MessageBox.Show(
-                        "Apakah Anda yakin ingin memulihkan (mengaktifkan kembali) akun '" & targetAcc.Nama & "'?",
-                        "Konfirmasi Pulihkan Akun", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+                    MessageBox.Show("Gagal menonaktifkan akun: " & err, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                End If
+            End If
+        Else
+            Dim konfirmasi = MessageBox.Show(
+                "Apakah Anda yakin ingin memulihkan (mengaktifkan kembali) akun '" & targetAcc.Nama & "'?",
+                "Konfirmasi Pulihkan Akun", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
 
-                    If konfirmasi = DialogResult.Yes Then
-                        Dim err As String = ""
-                        If AkunRepository.RestoreAccount(targetAcc.Id, err) Then
-                            MessageBox.Show("Akun '" & targetAcc.Nama & "' berhasil diaktifkan kembali.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                            LoadDataAkun()
-                        Else
-                            MessageBox.Show("Gagal mengaktifkan kembali akun: " & err, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)
-                        End If
-                    End If
+            If konfirmasi = DialogResult.Yes Then
+                Dim err As String = ""
+                If AkunRepository.RestoreAccount(targetAcc.Id, err) Then
+                    MessageBox.Show("Akun '" & targetAcc.Nama & "' berhasil diaktifkan kembali.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                    LoadDataAkun()
+                Else
+                    MessageBox.Show("Gagal mengaktifkan kembali akun: " & err, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)
                 End If
             End If
         End If
@@ -1404,9 +1392,9 @@ Public Class AdminDashboardForm
 
         ' KPI Row
         pnlSoalKpiRow = New Panel With {.Location = New Point(0, 0), .Size = New Size(896, 120)}
-        cardSoalTotal = CreateKpiCard("TOTAL SOAL EDOM", "0 Butir", "Instrumen evaluasi terdaftar", Color.FromArgb(37, 99, 235), lblSoalTotalValue)
-        cardSoalAktif = CreateKpiCard("SOAL AKTIF", "0 Aktif", "Ditampilkan dalam kuisioner", Color.FromArgb(5, 150, 105), lblSoalAktifValue)
-        cardSoalKategori = CreateKpiCard("KATEGORI KOMPETENSI", "4 Kategori", "Pedagogik, Profesional, Kepribadian, Sosial", Color.FromArgb(217, 119, 6), lblSoalKategoriValue)
+        cardSoalTotal = CreateKpiCard("TOTAL SOAL EDOM", "0 Butir", "Instrumen evaluasi terdaftar", colorMuted, lblSoalTotalValue)
+        cardSoalAktif = CreateKpiCard("SOAL AKTIF", "0 Aktif", "Ditampilkan dalam kuisioner", colorMuted, lblSoalAktifValue)
+        cardSoalKategori = CreateKpiCard("KATEGORI KOMPETENSI", "4 Kategori", "Pedagogik, Profesional, Kepribadian, Sosial", colorMuted, lblSoalKategoriValue)
 
         pnlSoalKpiRow.Controls.Add(cardSoalKategori)
         pnlSoalKpiRow.Controls.Add(cardSoalAktif)
@@ -1501,6 +1489,7 @@ Public Class AdminDashboardForm
 
         ' DataGridView Soal
         dgvSoal = New DataGridView With {
+            .Name = "dgvSoal",
             .Dock = DockStyle.Fill,
             .AllowUserToAddRows = False,
             .AllowUserToDeleteRows = False,
@@ -1528,7 +1517,8 @@ Public Class AdminDashboardForm
 
         InitDgvSoalColumns()
         AddHandler dgvSoal.CellPainting, AddressOf dgvSoal_CellPainting
-        AddHandler dgvSoal.CellClick, AddressOf dgvSoal_CellClick
+        AddHandler dgvSoal.CellMouseClick, AddressOf dgvSoal_CellMouseClick
+        AddHandler dgvSoal.KeyDown, AddressOf dgvSoal_KeyDown
 
         pnlSoalTableCard.Controls.Add(dgvSoal)
         pnlSoalTableCard.Controls.Add(pnlSoalFilterToolbar)
@@ -1652,33 +1642,13 @@ Public Class AdminDashboardForm
         ' Kategori Pill Badge
         If e.ColumnIndex = 2 AndAlso e.Value IsNot Nothing Then
             e.PaintBackground(e.CellBounds, True)
-            Dim s = TryCast(dgvSoal.Rows(e.RowIndex).Tag, SoalKuisionerModel)
-            Dim katIdx = If(s IsNot Nothing, s.KategoriIndex, 1)
-
-            Dim bgPill As Color
-            Dim txtPill As Color
-            Select Case katIdx
-                Case 1
-                    bgPill = Color.FromArgb(239, 246, 255)
-                    txtPill = Color.FromArgb(29, 78, 216)
-                Case 2
-                    bgPill = Color.FromArgb(243, 232, 255)
-                    txtPill = Color.FromArgb(126, 34, 206)
-                Case 3
-                    bgPill = Color.FromArgb(254, 243, 199)
-                    txtPill = Color.FromArgb(180, 83, 9)
-                Case Else
-                    bgPill = Color.FromArgb(236, 253, 245)
-                    txtPill = Color.FromArgb(4, 120, 87)
-            End Select
-
             Dim pillRect As New Rectangle(e.CellBounds.X + (e.CellBounds.Width - 96) \ 2, e.CellBounds.Y + (e.CellBounds.Height - 24) \ 2, 96, 24)
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
-            Using path = GetRoundedPath(pillRect, 12), brBg As New SolidBrush(bgPill)
+            Using path = GetRoundedPath(pillRect, 12), brBg As New SolidBrush(colorSlateBg)
                 e.Graphics.FillPath(brBg, path)
             End Using
             Using fontPill As New Font("Segoe UI Semibold", 8.0!, FontStyle.Bold),
-                  brText As New SolidBrush(txtPill),
+                  brText As New SolidBrush(colorSlate),
                   sf As New StringFormat With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
                 e.Graphics.DrawString(e.Value.ToString(), fontPill, brText, pillRect, sf)
             End Using
@@ -1691,8 +1661,8 @@ Public Class AdminDashboardForm
             e.PaintBackground(e.CellBounds, True)
             Dim isAktif = (e.Value.ToString().ToLower() = "aktif")
             Dim pillRect As New Rectangle(e.CellBounds.X + (e.CellBounds.Width - 76) \ 2, e.CellBounds.Y + (e.CellBounds.Height - 24) \ 2, 76, 24)
-            Dim bgPill = If(isAktif, Color.FromArgb(236, 253, 245), Color.FromArgb(254, 242, 242))
-            Dim txtPill = If(isAktif, Color.FromArgb(4, 120, 87), Color.FromArgb(220, 38, 38))
+            Dim bgPill = If(isAktif, colorGreenBg, colorRedBg)
+            Dim txtPill = If(isAktif, colorGreen, colorRed)
 
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
             Using path = GetRoundedPath(pillRect, 12), brBg As New SolidBrush(bgPill)
@@ -1731,13 +1701,13 @@ Public Class AdminDashboardForm
             ' Hapus Button
             Dim hapusRect As New Rectangle(e.CellBounds.X + 70, btnY, 58, btnH)
             Using pathHapus = GetRoundedPath(hapusRect, 5),
-                  brHapusBg As New SolidBrush(Color.FromArgb(254, 242, 242)),
+                  brHapusBg As New SolidBrush(colorRedBg),
                   penHapusBdr As New Pen(Color.FromArgb(254, 202, 202), 1.0!)
                 e.Graphics.FillPath(brHapusBg, pathHapus)
                 e.Graphics.DrawPath(penHapusBdr, pathHapus)
             End Using
             Using fontBtn As New Font("Segoe UI Semibold", 8.0!, FontStyle.Bold),
-                  brText As New SolidBrush(Color.FromArgb(220, 38, 38)),
+                  brText As New SolidBrush(colorRed),
                   sf As New StringFormat With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
                 e.Graphics.DrawString("Hapus", fontBtn, brText, hapusRect, sf)
             End Using
@@ -1747,36 +1717,49 @@ Public Class AdminDashboardForm
         End If
     End Sub
 
-    Private Sub dgvSoal_CellClick(sender As Object, e As DataGridViewCellEventArgs)
-        If e.RowIndex < 0 Then Return
+    Private Sub dgvSoal_CellMouseClick(sender As Object, e As DataGridViewCellMouseEventArgs)
+        If e.RowIndex < 0 OrElse e.Button <> MouseButtons.Left Then Return
         If e.ColumnIndex = 5 Then
-            Dim row = dgvSoal.Rows(e.RowIndex)
-            Dim targetSoal = TryCast(row.Tag, SoalKuisionerModel)
+            Dim targetSoal = TryCast(dgvSoal.Rows(e.RowIndex).Tag, SoalKuisionerModel)
             If targetSoal Is Nothing Then Return
 
-            Dim clickPt = dgvSoal.PointToClient(Cursor.Position)
-            Dim cellDisplay = dgvSoal.GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, False)
-            Dim relX = clickPt.X - cellDisplay.X
-
+            Dim relX = e.X
             If relX >= 12 AndAlso relX <= 64 Then
-                ' EDIT SOAL
                 ShowSoalModal(targetSoal)
             ElseIf relX >= 70 AndAlso relX <= 130 Then
-                ' HAPUS SOAL
-                Dim konfirmasi = MessageBox.Show(
-                    "Apakah Anda yakin ingin menghapus butir soal nomor " & targetSoal.Nomor.ToString() & " dari kategori " & targetSoal.KategoriBadgeName & "?" & vbCrLf & vbCrLf &
-                    """" & targetSoal.Teks & """",
-                    "Konfirmasi Hapus Soal", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
+                ConfirmDeleteSoal(targetSoal)
+            End If
+        End If
+    End Sub
 
-                If konfirmasi = DialogResult.Yes Then
-                    Dim err As String = ""
-                    If SoalKuisionerRepository.DeleteSoal(targetSoal.Id, err) Then
-                        MessageBox.Show("Butir soal kuisioner berhasil dihapus.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                        LoadDataSoal()
-                    Else
-                        MessageBox.Show("Gagal menghapus soal: " & err, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)
-                    End If
-                End If
+    Private Sub dgvSoal_KeyDown(sender As Object, e As KeyEventArgs)
+        If dgvSoal.CurrentRow Is Nothing Then Return
+        Dim targetSoal = TryCast(dgvSoal.CurrentRow.Tag, SoalKuisionerModel)
+        If targetSoal Is Nothing Then Return
+
+        If e.KeyCode = Keys.Enter Then
+            e.SuppressKeyPress = True
+            ShowSoalModal(targetSoal)
+        ElseIf e.KeyCode = Keys.Delete Then
+            e.SuppressKeyPress = True
+            ConfirmDeleteSoal(targetSoal)
+        End If
+    End Sub
+
+    Private Sub ConfirmDeleteSoal(targetSoal As SoalKuisionerModel)
+        If targetSoal Is Nothing Then Return
+        Dim konfirmasi = MessageBox.Show(
+            "Apakah Anda yakin ingin menghapus butir soal nomor " & targetSoal.Nomor.ToString() & " dari kategori " & targetSoal.KategoriBadgeName & "?" & vbCrLf & vbCrLf &
+            """" & targetSoal.Teks & """",
+            "Konfirmasi Hapus Soal", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
+
+        If konfirmasi = DialogResult.Yes Then
+            Dim err As String = ""
+            If SoalKuisionerRepository.DeleteSoal(targetSoal.Id, err) Then
+                MessageBox.Show("Butir soal kuisioner berhasil dihapus.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                LoadDataSoal()
+            Else
+                MessageBox.Show("Gagal menghapus soal: " & err, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)
             End If
         End If
     End Sub
@@ -1813,6 +1796,25 @@ Public Class AdminDashboardForm
             e.Graphics.DrawPath(penBdr, path)
         End Using
     End Sub
+
+    Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+        If keyData = Keys.Enter Then
+            If dgvAkun IsNot Nothing AndAlso dgvAkun.Focused AndAlso dgvAkun.CurrentRow IsNot Nothing Then
+                Dim acc = TryCast(dgvAkun.CurrentRow.Tag, UserAccountModel)
+                If acc IsNot Nothing Then
+                    ShowAkunModal(acc)
+                    Return True
+                End If
+            ElseIf dgvSoal IsNot Nothing AndAlso dgvSoal.Focused AndAlso dgvSoal.CurrentRow IsNot Nothing Then
+                Dim soal = TryCast(dgvSoal.CurrentRow.Tag, SoalKuisionerModel)
+                If soal IsNot Nothing Then
+                    ShowSoalModal(soal)
+                    Return True
+                End If
+            End If
+        End If
+        Return MyBase.ProcessCmdKey(msg, keyData)
+    End Function
 
     Private Sub btnLogout_Click(sender As Object, e As EventArgs) Handles btnLogout.Click
         Dim konfirmasi = MessageBox.Show("Apakah Anda yakin ingin keluar dari sistem?", "Konfirmasi Logout", MessageBoxButtons.YesNo, MessageBoxIcon.Question)

@@ -102,6 +102,7 @@ Public Module EdomEvaluationRepository
         Try
             ModKoneksi.ExecuteNonQuery("ALTER TABLE course_offerings MODIFY COLUMN id INT NOT NULL AUTO_INCREMENT")
         Catch
+            ' Ignore if column is already AUTO_INCREMENT.
         End Try
 
         tablesChecked = True
@@ -183,8 +184,10 @@ Public Module EdomEvaluationRepository
         Return True
     End Function
 
+    Public Const ActiveSemester As String = "2026/2027 Ganjil"
+
     Public ReadOnly SemesterOptions As String() = {
-        "2026/2027 Ganjil",
+        ActiveSemester,
         "2025/2026 Genap",
         "2025/2026 Ganjil"
     }
@@ -203,7 +206,8 @@ Public Module EdomEvaluationRepository
                 Next
                 Return list
             End If
-        Catch
+        Catch ex As Exception
+            Diagnostics.Debug.WriteLine("GetStudyPrograms fallback: " & ex.Message)
         End Try
 
         Return New List(Of StudyProgramOption) From {
@@ -255,7 +259,7 @@ Public Module EdomEvaluationRepository
         Return If(cnt Is Nothing OrElse IsDBNull(cnt), 0, Convert.ToInt32(cnt))
     End Function
 
-    Public Function GetOfferingSummaryByDosen(Optional semester As String = "2026/2027 Ganjil") As Dictionary(Of Long, String)
+    Public Function GetOfferingSummaryByDosen(Optional semester As String = ActiveSemester) As Dictionary(Of Long, String)
         Dim result As New Dictionary(Of Long, String)()
         Try
             EnsureTablesReady()
@@ -270,12 +274,13 @@ Public Module EdomEvaluationRepository
                 Dim kelasCount = Convert.ToInt32(r("kelas_count"))
                 result(dosenId) = $"{mkCount} MK ({kelasCount} Kelas)"
             Next
-        Catch
+        Catch ex As Exception
+            Diagnostics.Debug.WriteLine("GetOfferingSummaryByDosen: " & ex.Message)
         End Try
         Return result
     End Function
 
-    Public Function GetTotalOfferingsCount(Optional semester As String = "2026/2027 Ganjil") As Integer
+    Public Function GetTotalOfferingsCount(Optional semester As String = ActiveSemester) As Integer
         EnsureTablesReady()
         Dim p As New Dictionary(Of String, Object) From {{"semester", semester}}
         Dim cnt = ModKoneksi.ExecuteScalar(
@@ -493,7 +498,7 @@ Public Module EdomEvaluationRepository
         End Using
     End Sub
 
-    Public Function GetDosenEvaluations(dosenId As Long, Optional semester As String = "2026/2027 Ganjil") As List(Of DosenCourseSummary)
+    Public Function GetDosenEvaluations(dosenId As Long, Optional semester As String = ActiveSemester) As List(Of DosenCourseSummary)
         EnsureTablesReady()
 
         Dim sql As String =
@@ -533,7 +538,7 @@ Public Module EdomEvaluationRepository
         Return list
     End Function
 
-    Public Function GetDosenOverallSummary(dosenId As Long, Optional semester As String = "2026/2027 Ganjil") As DosenCourseSummary
+    Public Function GetDosenOverallSummary(dosenId As Long, Optional semester As String = ActiveSemester) As DosenCourseSummary
         EnsureTablesReady()
 
         Dim sql As String =

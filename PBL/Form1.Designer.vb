@@ -352,7 +352,7 @@ Partial Class Form1
         btnTabPending.FlatAppearance.BorderSize = 0
         btnTabPending.FlatStyle = FlatStyle.Flat
         btnTabPending.Font = New Font("Segoe UI Semibold", 8.25F, FontStyle.Bold)
-        btnTabPending.ForeColor = Color.FromArgb(CByte(100), CByte(116), CByte(139))
+        btnTabPending.ForeColor = Color.FromArgb(CByte(71), CByte(85), CByte(105))
         btnTabPending.Location = New Point(112, 54)
         btnTabPending.Name = "btnTabPending"
         btnTabPending.Size = New Size(120, 28)
@@ -441,7 +441,7 @@ Partial Class Form1
         ' pnlAlert
         ' 
         pnlAlert.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
-        pnlAlert.BackColor = Color.FromArgb(CByte(239), CByte(246), CByte(255))
+        pnlAlert.BackColor = Color.White
         pnlAlert.Controls.Add(lblAlertText)
         pnlAlert.Location = New Point(0, 154)
         pnlAlert.Name = "pnlAlert"
@@ -453,7 +453,7 @@ Partial Class Form1
         ' 
         lblAlertText.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
         lblAlertText.Font = New Font("Segoe UI", 8.75F)
-        lblAlertText.ForeColor = Color.FromArgb(CByte(30), CByte(58), CByte(138))
+        lblAlertText.ForeColor = Color.FromArgb(CByte(51), CByte(65), CByte(85))
         lblAlertText.Location = New Point(18, 12)
         lblAlertText.Name = "lblAlertText"
         lblAlertText.Size = New Size(990, 36)
@@ -543,7 +543,7 @@ Partial Class Form1
         ' 
         ' pnlProgressBarFill
         ' 
-        pnlProgressBarFill.BackColor = Color.FromArgb(CByte(217), CByte(119), CByte(6))
+        pnlProgressBarFill.BackColor = Color.FromArgb(CByte(10), CByte(37), CByte(88))
         pnlProgressBarFill.Dock = DockStyle.Left
         pnlProgressBarFill.Location = New Point(0, 0)
         pnlProgressBarFill.Name = "pnlProgressBarFill"
@@ -554,7 +554,7 @@ Partial Class Form1
         ' 
         lblKpi2Value.AutoSize = True
         lblKpi2Value.Font = New Font("Segoe UI", 18.0F, FontStyle.Bold)
-        lblKpi2Value.ForeColor = Color.FromArgb(CByte(192), CByte(0), CByte(0))
+        lblKpi2Value.ForeColor = Color.FromArgb(CByte(10), CByte(37), CByte(88))
         lblKpi2Value.Location = New Point(16, 42)
         lblKpi2Value.Name = "lblKpi2Value"
         lblKpi2Value.Size = New Size(275, 41)

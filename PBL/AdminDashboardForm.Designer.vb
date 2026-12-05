@@ -631,7 +631,7 @@ Partial Class AdminDashboardForm
         '
         lblKpi2Sub.AutoSize = True
         lblKpi2Sub.Font = New System.Drawing.Font("Segoe UI", 8.0F)
-        lblKpi2Sub.ForeColor = System.Drawing.Color.FromArgb(CByte(5), CByte(150), CByte(105))
+        lblKpi2Sub.ForeColor = System.Drawing.Color.FromArgb(CByte(100), CByte(116), CByte(139))
         lblKpi2Sub.Location = New System.Drawing.Point(18, 86)
         lblKpi2Sub.Name = "lblKpi2Sub"
         lblKpi2Sub.Size = New System.Drawing.Size(184, 13)

@@ -187,7 +187,7 @@ Public Class DosenDashboardForm
             .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
         })
         dgvMatkul.Columns.Add(New DataGridViewTextBoxColumn With {
-            .Name = "colKategoriFuzzy", .HeaderText = "PREDIKAT AI", .Width = 150,
+            .Name = "colKategoriFuzzy", .HeaderText = "PREDIKAT", .Width = 150,
             .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}
         })
     End Sub
@@ -204,7 +204,8 @@ Public Class DosenDashboardForm
         lblTableSub.Text = "Memuat hasil agregasi evaluasi mahasiswa per kelas..."
 
         Try
-            Dim semester As String = If(cboSemester IsNot Nothing AndAlso cboSemester.SelectedItem IsNot Nothing, cboSemester.SelectedItem.ToString(), "2026/2027 Ganjil")
+            Dim semester As String = If(cboSemester IsNot Nothing AndAlso cboSemester.SelectedItem IsNot Nothing, cboSemester.SelectedItem.ToString(), EdomEvaluationRepository.ActiveSemester)
+            lblBreadcrumbSub.Text = "Semester " & semester & " • Evaluasi Dosen Jurusan TIK"
             Dim courses = EdomEvaluationRepository.GetDosenEvaluations(UserSession.UserId, semester)
             Dim overall = EdomEvaluationRepository.GetDosenOverallSummary(UserSession.UserId, semester)
             Dim evaluatedCourses As Integer = 0
@@ -370,7 +371,7 @@ Public Class DosenDashboardForm
             chartSummary.AvgSosial.Value
         }
         Dim names As String() = {"Total", "Pedagogik", "Profesional", "Kepribadian", "Sosial"}
-        Dim left = 115.0F, right = Math.Max(left + 100, CSng(pnlChart.ClientSize.Width - 55)), top = 18.0F
+        Dim left = 115.0F, right = Math.Max(left + 100, CSng(pnlChart.ClientSize.Width - 60)), top = 18.0F
         Dim rowH = 48.0F, barH = 20.0F, maxW = right - left
 
         Using fLabel As New Font("Segoe UI", 9.0!), fValue As New Font("Segoe UI Semibold", 9.0!, FontStyle.Bold),
@@ -387,7 +388,7 @@ Public Class DosenDashboardForm
                 g.DrawString(names(i), fLabel, labelBrush, 0, y + 2)
                 Dim rect As New RectangleF(left, y, CSng(maxW * Math.Max(0, Math.Min(5, values(i))) / 5.0), barH)
                 g.FillRectangle(If(i = 0, totalBrush, barBrush), rect)
-                g.DrawString(values(i).ToString("F2", CultureInfo.InvariantCulture), fValue, labelBrush, Math.Min(right - 35, rect.Right + 6), y + 1)
+                g.DrawString(values(i).ToString("F2", CultureInfo.InvariantCulture), fValue, labelBrush, rect.Right + 6, y + 1)
             Next
         End Using
 
@@ -517,9 +518,14 @@ Public Class DosenDashboardForm
     Private Sub pnlAiBanner_Paint(sender As Object, e As PaintEventArgs) Handles pnlAiBanner.Paint
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnlAiBanner.Width - 1, pnlAiBanner.Height - 1)
-        Using path As GraphicsPath = GetRoundedPath(rect, 10), br As New SolidBrush(colorBlueBg), penBdr As New Pen(Color.FromArgb(191, 219, 254), 1.0!)
+        Using path As GraphicsPath = GetRoundedPath(rect, 10), br As New SolidBrush(Color.White), penBdr As New Pen(colorBorder, 1.0!)
             e.Graphics.FillPath(br, path)
             e.Graphics.DrawPath(penBdr, path)
+            e.Graphics.SetClip(path)
+            Using brAccent As New SolidBrush(colorNavy)
+                e.Graphics.FillRectangle(brAccent, 0, 0, 4, pnlAiBanner.Height)
+            End Using
+            e.Graphics.ResetClip()
         End Using
     End Sub
 

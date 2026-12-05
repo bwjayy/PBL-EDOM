@@ -143,7 +143,7 @@ Partial Class LoginForm
         txtEmail.ForeColor = Color.FromArgb(CByte(15), CByte(23), CByte(42))
         txtEmail.Location = New Point(36, 11)
         txtEmail.Name = "txtEmail"
-        txtEmail.PlaceholderText = "nama@univ.ac.id atau NIP"
+        txtEmail.PlaceholderText = "nama@pnj.ac.id, NIDN, atau NIM"
         txtEmail.Size = New Size(290, 22)
         txtEmail.TabIndex = 1
         ' 
@@ -156,7 +156,7 @@ Partial Class LoginForm
         lblEmail.Name = "lblEmail"
         lblEmail.Size = New Size(185, 20)
         lblEmail.TabIndex = 2
-        lblEmail.Text = "Email Institusi / NIP / NIM"
+        lblEmail.Text = "Email Institusi / NIDN / NIM"
         ' 
         ' lblSubtitle
         ' 

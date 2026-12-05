@@ -475,7 +475,7 @@ Public Class AkunModalForm
         dgvDosenMatkul.Columns.Add(New DataGridViewTextBoxColumn With {.Name = "colMkAksi", .HeaderText = "AKSI", .Width = 116, .DefaultCellStyle = New DataGridViewCellStyle With {.Alignment = DataGridViewContentAlignment.MiddleCenter}})
 
         AddHandler dgvDosenMatkul.CellPainting, AddressOf dgvDosenMatkul_CellPainting
-        AddHandler dgvDosenMatkul.CellClick, AddressOf dgvDosenMatkul_CellClick
+        AddHandler dgvDosenMatkul.CellMouseClick, AddressOf dgvDosenMatkul_CellMouseClick
         AddHandler dgvDosenMatkul.CellDoubleClick, AddressOf dgvDosenMatkul_CellDoubleClick
         AddHandler dgvDosenMatkul.CellMouseMove, AddressOf dgvDosenMatkul_CellMouseMove
         AddHandler dgvDosenMatkul.KeyDown, AddressOf dgvDosenMatkul_KeyDown
@@ -833,13 +833,10 @@ Public Class AkunModalForm
         e.Handled = True
     End Sub
 
-    Private Sub dgvDosenMatkul_CellClick(sender As Object, e As DataGridViewCellEventArgs)
-        If e.RowIndex < 0 OrElse e.ColumnIndex <> 6 Then Return
+    Private Sub dgvDosenMatkul_CellMouseClick(sender As Object, e As DataGridViewCellMouseEventArgs)
+        If e.RowIndex < 0 OrElse e.ColumnIndex <> 6 OrElse e.Button <> MouseButtons.Left Then Return
 
-        Dim clickPt = dgvDosenMatkul.PointToClient(Cursor.Position)
-        Dim cellRect = dgvDosenMatkul.GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, False)
-        Dim relX = clickPt.X - cellRect.X
-
+        Dim relX = e.X
         If relX >= 6 AndAlso relX <= 54 Then
             StartEditMatkulRow(e.RowIndex)
         ElseIf relX >= 60 AndAlso relX <= 110 Then
@@ -857,7 +854,11 @@ Public Class AkunModalForm
     End Sub
 
     Private Sub dgvDosenMatkul_KeyDown(sender As Object, e As KeyEventArgs)
-        If e.KeyCode = Keys.Delete AndAlso dgvDosenMatkul.CurrentRow IsNot Nothing Then
+        If dgvDosenMatkul.CurrentRow Is Nothing Then Return
+        If e.KeyCode = Keys.Enter Then
+            e.SuppressKeyPress = True
+            StartEditMatkulRow(dgvDosenMatkul.CurrentRow.Index)
+        ElseIf e.KeyCode = Keys.Delete Then
             e.SuppressKeyPress = True
             RemoveMatkulRowAt(dgvDosenMatkul.CurrentRow.Index)
         End If
@@ -1386,6 +1387,14 @@ Public Class AkunModalForm
         path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90)
         path.CloseFigure()
         Return path
+    End Function
+
+    Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
+        If keyData = Keys.Enter AndAlso dgvDosenMatkul IsNot Nothing AndAlso dgvDosenMatkul.Focused AndAlso dgvDosenMatkul.CurrentRow IsNot Nothing Then
+            StartEditMatkulRow(dgvDosenMatkul.CurrentRow.Index)
+            Return True
+        End If
+        Return MyBase.ProcessCmdKey(msg, keyData)
     End Function
 
     Private Sub lblPasswordHint_Click(sender As Object, e As EventArgs) Handles lblPasswordHint.Click
