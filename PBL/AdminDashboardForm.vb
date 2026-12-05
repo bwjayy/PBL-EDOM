@@ -23,7 +23,7 @@ Public Class AdminDashboardForm
 
     ' State & Komponen Manajemen Akun
     Private currentMenu As String = "DASHBOARD" ' "DASHBOARD", "MANAJEMEN_AKUN", atau "KELOLA_SOAL"
-    Private akunCurrentRoleFilter As String = "ALL" ' "ALL", "DOSEN", atau "MAHASISWA"
+    Private akunCurrentRoleFilter As String = "ALL" ' "ALL", "DOSEN", "MAHASISWA", atau "NONAKTIF"
     Private akunSearchFocused As Boolean = False
 
     ' State & Komponen Kelola Soal Kuisioner
@@ -212,6 +212,7 @@ Public Class AdminDashboardForm
         If btnNavKelolaSoal IsNot Nothing Then
             btnNavKelolaSoal.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnNavKelolaSoal.Width, btnNavKelolaSoal.Height), 8))
         End If
+
         btnLogout.Region = New Region(GetRoundedPath(New Rectangle(0, 0, btnLogout.Width, btnLogout.Height), 6))
         If lblBadgeProdi.Visible Then
             lblBadgeProdi.Region = New Region(GetRoundedPath(New Rectangle(0, 0, lblBadgeProdi.Width, lblBadgeProdi.Height), 8))
@@ -1069,12 +1070,13 @@ Public Class AdminDashboardForm
         dgvAkun.Rows.Clear()
 
         Dim list = AkunRepository.GetAllAccounts()
+        If list Is Nothing Then list = New List(Of UserAccountModel)()
 
-        ' Update KPI
-        Dim countActive = list.Where(Function(a) Not a.IsDeleted).Count()
-        Dim countDosen = list.Where(Function(a) Not a.IsDeleted AndAlso a.Role.ToLower() = "dosen").Count()
-        Dim countMhs = list.Where(Function(a) Not a.IsDeleted AndAlso a.Role.ToLower() = "mahasiswa").Count()
-        Dim countNonaktif = list.Where(Function(a) a.IsDeleted).Count()
+        ' Update KPI & Tab (aman dari Role Nothing / Null / spasi)
+        Dim countActive As Integer = list.Where(Function(a) Not a.IsDeleted).Count()
+        Dim countDosen As Integer = list.Where(Function(a) Not a.IsDeleted AndAlso NormalizeRole(a.Role) = "dosen").Count()
+        Dim countMhs As Integer = list.Where(Function(a) Not a.IsDeleted AndAlso NormalizeRole(a.Role) = "mahasiswa").Count()
+        Dim countNonaktif As Integer = list.Where(Function(a) a.IsDeleted).Count()
 
         If lblAkunTotalValue IsNot Nothing Then lblAkunTotalValue.Text = countActive.ToString() & " Akun"
         If lblAkunDosenValue IsNot Nothing Then lblAkunDosenValue.Text = countDosen.ToString() & " Dosen"
@@ -1087,14 +1089,29 @@ Public Class AdminDashboardForm
 
         Dim no As Integer = 1
         For Each acc In list
-            Dim rowIndex = dgvAkun.Rows.Add(
+            Dim roleNorm As String = NormalizeRole(acc.Role)
+            Dim displayRole As String = If(roleNorm = "dosen", "Dosen", "Mahasiswa")
+
+            Dim displayStatus As String = ""
+            If Not String.IsNullOrEmpty(acc.Status) Then
+                displayStatus = acc.Status
+            Else
+                displayStatus = If(acc.IsDeleted, "Nonaktif", "Aktif")
+            End If
+
+            Dim displayIdentitas As String = If(Not String.IsNullOrEmpty(acc.Identitas), acc.Identitas, "-")
+            Dim displayNama As String = If(Not String.IsNullOrEmpty(acc.NamaLengkapGelar), acc.NamaLengkapGelar, "-")
+            Dim displayEmail As String = If(Not String.IsNullOrEmpty(acc.Email), acc.Email, "-")
+            Dim displayProdi As String = If(Not String.IsNullOrEmpty(acc.Prodi), acc.Prodi, "-")
+
+            Dim rowIndex As Integer = dgvAkun.Rows.Add(
                 no,
-                acc.Identitas,
-                acc.NamaLengkapGelar,
-                acc.Email,
-                If(acc.Role.ToLower() = "dosen", "Dosen", "Mahasiswa"),
-                acc.Prodi,
-                acc.Status,
+                displayIdentitas,
+                displayNama,
+                displayEmail,
+                displayRole,
+                displayProdi,
+                displayStatus,
                 ""
             )
             dgvAkun.Rows(rowIndex).Tag = acc
@@ -1104,6 +1121,10 @@ Public Class AdminDashboardForm
         FilterAkunData()
     End Sub
 
+    Private Function NormalizeRole(roleVal As String) As String
+        If String.IsNullOrEmpty(roleVal) Then Return ""
+        Return roleVal.Trim().ToLower()
+    End Function
     Private Sub SetAkunRoleFilter(role As String)
         akunCurrentRoleFilter = role
         If btnAkunTabAll IsNot Nothing Then
@@ -1131,9 +1152,14 @@ Public Class AdminDashboardForm
     Private Sub FilterAkunData()
         If dgvAkun Is Nothing Then Return
         dgvAkun.CurrentCell = Nothing
-        Dim q As String = If(txtAkunSearch IsNot Nothing, txtAkunSearch.Text.Trim().ToLower(), "")
+
+        Dim q As String = ""
+        If txtAkunSearch IsNot Nothing Then
+            q = txtAkunSearch.Text.Trim().ToLower()
+        End If
+
         Dim selectedProdi As String = ""
-        If cmbAkunFilterProdi IsNot Nothing AndAlso cmbAkunFilterProdi.SelectedIndex > 0 Then
+        If cmbAkunFilterProdi IsNot Nothing AndAlso cmbAkunFilterProdi.SelectedIndex > 0 AndAlso cmbAkunFilterProdi.SelectedItem IsNot Nothing Then
             selectedProdi = cmbAkunFilterProdi.SelectedItem.ToString().Trim().ToLower()
         End If
 
@@ -1142,29 +1168,37 @@ Public Class AdminDashboardForm
             Dim acc = TryCast(row.Tag, UserAccountModel)
             If acc Is Nothing Then Continue For
 
+            Dim roleNorm As String = NormalizeRole(acc.Role)
+            Dim prodiNorm As String = If(Not String.IsNullOrEmpty(acc.Prodi), acc.Prodi.Trim().ToLower(), "")
+
             Dim matchRole As Boolean = False
             Select Case akunCurrentRoleFilter
                 Case "ALL"
                     matchRole = Not acc.IsDeleted
                 Case "DOSEN"
-                    matchRole = (Not acc.IsDeleted) AndAlso (acc.Role.ToLower() = "dosen")
+                    matchRole = (Not acc.IsDeleted) AndAlso (roleNorm = "dosen")
                 Case "MAHASISWA"
-                    matchRole = (Not acc.IsDeleted) AndAlso (acc.Role.ToLower() = "mahasiswa")
+                    matchRole = (Not acc.IsDeleted) AndAlso (roleNorm = "mahasiswa")
                 Case "NONAKTIF"
                     matchRole = acc.IsDeleted
                 Case Else
                     matchRole = Not acc.IsDeleted
             End Select
 
-            Dim matchProdi As Boolean = String.IsNullOrEmpty(selectedProdi) OrElse acc.Prodi.ToLower() = selectedProdi
+            Dim matchProdi As Boolean = String.IsNullOrEmpty(selectedProdi) OrElse prodiNorm = selectedProdi
+
+            Dim namaVal As String = If(Not String.IsNullOrEmpty(acc.Nama), acc.Nama.ToLower(), "")
+            Dim emailVal As String = If(Not String.IsNullOrEmpty(acc.Email), acc.Email.ToLower(), "")
+            Dim idVal As String = If(Not String.IsNullOrEmpty(acc.Identitas), acc.Identitas.ToLower(), "")
 
             Dim matchSearch As Boolean = String.IsNullOrEmpty(q) OrElse
-                                         acc.Nama.ToLower().Contains(q) OrElse
-                                         acc.Email.ToLower().Contains(q) OrElse
-                                         acc.Identitas.ToLower().Contains(q)
+                                         namaVal.Contains(q) OrElse
+                                         emailVal.Contains(q) OrElse
+                                         idVal.Contains(q)
 
-            row.Visible = matchRole AndAlso matchProdi AndAlso matchSearch
-            If row.Visible Then
+            Dim isVisible As Boolean = matchRole AndAlso matchProdi AndAlso matchSearch
+            row.Visible = isVisible
+            If isVisible Then
                 row.Cells(0).Value = visibleNo
                 visibleNo += 1
             End If
