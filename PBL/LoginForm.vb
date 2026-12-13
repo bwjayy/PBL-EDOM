@@ -8,34 +8,89 @@ Public Class LoginForm
 
     Private ReadOnly colorNavy As Color = Color.FromArgb(10, 37, 88)
     Private ReadOnly colorNavyHover As Color = Color.FromArgb(14, 48, 112)
+    Private ReadOnly colorInk As Color = Color.FromArgb(15, 23, 42)
     Private ReadOnly colorMuted As Color = Color.FromArgb(71, 85, 105)
     Private ReadOnly colorBorder As Color = Color.FromArgb(226, 232, 240)
+    Private ReadOnly colorDemoBorder As Color = Color.FromArgb(128, 144, 166)
+    Private ReadOnly colorDemoHoverBg As Color = Color.FromArgb(241, 245, 249)
+    Private ReadOnly colorDemoPressedBg As Color = Color.FromArgb(226, 232, 240)
+
+    ' shortcut: seeded demo accounts from database_edom.sql, gate behind a dev flag before production
+    Private Const DemoMahasiswaEmail As String = "rahmat.ti@pnj.ac.id"
+    Private Const DemoMahasiswaPassword As String = "mhs123"
+    Private Const DemoDosenEmail As String = "bambang.warsuta@pnj.ac.id"
+    Private Const DemoDosenPassword As String = "dosen123"
+    Private Const DemoAdminEmail As String = "admin@pnj.ac.id"
+    Private Const DemoAdminPassword As String = "admin123"
 
     Private emailFocused As Boolean = False
     Private passwordFocused As Boolean = False
+    Private hoveredDemoButton As Button = Nothing
+    Private pressedDemoButton As Button = Nothing
 
     Private Sub LoginForm_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
         AkunRepository.EnsureInitialized()
+        demoToolTip.SetToolTip(btnDemoMahasiswa, "Masuk demo sebagai Mahasiswa (" & DemoMahasiswaEmail & ")")
+        demoToolTip.SetToolTip(btnDemoDosen, "Masuk demo sebagai Dosen (" & DemoDosenEmail & ")")
+        demoToolTip.SetToolTip(btnDemoAdmin, "Masuk demo sebagai Admin (" & DemoAdminEmail & ")")
         LayoutInputControls()
+        LayoutDemoBar()
         ApplyCardRegion()
         ApplyInputRegions()
+        UpdateMinimumFormSize()
         CenterCard()
+    End Sub
+
+    Private Sub UpdateMinimumFormSize()
+        If pnlCard Is Nothing OrElse pnlDemoBar Is Nothing Then Return
+        Dim frameW As Integer = Me.Width - Me.ClientSize.Width
+        Dim frameH As Integer = Me.Height - Me.ClientSize.Height
+        Dim minClientW As Integer = Math.Max(pnlCard.Width, pnlDemoBar.Width) + 48
+        Dim minClientH As Integer = pnlCard.Height + 18 + pnlDemoBar.Height + 40
+        Me.MinimumSize = New Size(minClientW + frameW, minClientH + frameH)
     End Sub
 
     Private Sub LoginForm_Resize(sender As Object, e As EventArgs) Handles MyBase.Resize
         If Me.WindowState = FormWindowState.Minimized Then Return
         LayoutInputControls()
+        LayoutDemoBar()
         ApplyCardRegion()
         CenterCard()
         Me.Invalidate()
         If pnlCard IsNot Nothing Then pnlCard.Invalidate(True)
+        If pnlDemoBar IsNot Nothing Then pnlDemoBar.Invalidate(True)
     End Sub
 
     Private Sub CenterCard()
         If pnlCard Is Nothing Then Return
+        Dim demoGap As Integer = 18
+        Dim totalHeight As Integer = pnlCard.Height + If(pnlDemoBar IsNot Nothing, demoGap + pnlDemoBar.Height, 0)
         pnlCard.Left = Math.Max(16, (Me.ClientSize.Width - pnlCard.Width) \ 2)
-        pnlCard.Top = Math.Max(20, (Me.ClientSize.Height - pnlCard.Height) \ 2)
+        pnlCard.Top = Math.Max(20, (Me.ClientSize.Height - totalHeight) \ 2)
+        If pnlDemoBar IsNot Nothing Then
+            pnlDemoBar.Left = Math.Max(16, (Me.ClientSize.Width - pnlDemoBar.Width) \ 2)
+            pnlDemoBar.Top = pnlCard.Bottom + demoGap
+        End If
+    End Sub
+
+    Private Sub LayoutDemoBar()
+        If pnlDemoBar Is Nothing OrElse lblDemo Is Nothing Then Return
+        Dim buttons() As Button = {btnDemoMahasiswa, btnDemoDosen, btnDemoAdmin}
+        Dim btnHeight As Integer = Math.Max(34, lblDemo.Height + 16)
+        Dim iconSize As Integer = Math.Max(14, CInt(Math.Round(btnHeight * 0.42F)))
+        Dim padX As Integer = 13
+        Dim iconGap As Integer = 6
+        Dim x As Integer = lblDemo.Width + 10
+
+        lblDemo.Location = New Point(0, (btnHeight - lblDemo.Height) \ 2)
+        For Each btn In buttons
+            Dim textW As Integer = TextRenderer.MeasureText(btn.Text, btn.Font, Size.Empty, TextFormatFlags.NoPadding).Width
+            Dim btnWidth As Integer = (padX * 2) + iconSize + iconGap + textW
+            btn.SetBounds(x, 0, btnWidth, btnHeight)
+            x += btnWidth + 8
+        Next
+        pnlDemoBar.Size = New Size(Math.Max(0, x - 8), btnHeight)
     End Sub
 
     Private Sub LayoutInputControls()
@@ -243,6 +298,160 @@ Public Class LoginForm
         btnLogin.BackColor = colorNavy
     End Sub
 
+    Private Sub btnDemoMahasiswa_Click(sender As Object, e As EventArgs) Handles btnDemoMahasiswa.Click
+        StartDemoLogin(DemoMahasiswaEmail, DemoMahasiswaPassword)
+    End Sub
+
+    Private Sub btnDemoDosen_Click(sender As Object, e As EventArgs) Handles btnDemoDosen.Click
+        StartDemoLogin(DemoDosenEmail, DemoDosenPassword)
+    End Sub
+
+    Private Sub btnDemoAdmin_Click(sender As Object, e As EventArgs) Handles btnDemoAdmin.Click
+        StartDemoLogin(DemoAdminEmail, DemoAdminPassword)
+    End Sub
+
+    Private Sub StartDemoLogin(email As String, password As String)
+        If Not btnLogin.Enabled Then Return
+        txtEmail.Text = email
+        txtPassword.Text = password
+        btnLogin.PerformClick()
+    End Sub
+
+    Private Sub SetLoginControlsEnabled(enabled As Boolean)
+        btnLogin.Enabled = enabled
+        btnDemoMahasiswa.Enabled = enabled
+        btnDemoDosen.Enabled = enabled
+        btnDemoAdmin.Enabled = enabled
+    End Sub
+
+    Private Sub DemoButton_MouseEnter(sender As Object, e As EventArgs) Handles btnDemoMahasiswa.MouseEnter, btnDemoDosen.MouseEnter, btnDemoAdmin.MouseEnter
+        hoveredDemoButton = DirectCast(sender, Button)
+        hoveredDemoButton.Invalidate()
+    End Sub
+
+    Private Sub DemoButton_MouseLeave(sender As Object, e As EventArgs) Handles btnDemoMahasiswa.MouseLeave, btnDemoDosen.MouseLeave, btnDemoAdmin.MouseLeave
+        Dim btn = DirectCast(sender, Button)
+        If hoveredDemoButton Is btn Then hoveredDemoButton = Nothing
+        If pressedDemoButton Is btn Then pressedDemoButton = Nothing
+        btn.Invalidate()
+    End Sub
+
+    Private Sub DemoButton_MouseDown(sender As Object, e As MouseEventArgs) Handles btnDemoMahasiswa.MouseDown, btnDemoDosen.MouseDown, btnDemoAdmin.MouseDown
+        If e.Button <> MouseButtons.Left Then Return
+        pressedDemoButton = DirectCast(sender, Button)
+        pressedDemoButton.Invalidate()
+    End Sub
+
+    Private Sub DemoButton_MouseUp(sender As Object, e As MouseEventArgs) Handles btnDemoMahasiswa.MouseUp, btnDemoDosen.MouseUp, btnDemoAdmin.MouseUp
+        Dim btn = DirectCast(sender, Button)
+        If pressedDemoButton Is btn Then pressedDemoButton = Nothing
+        btn.Invalidate()
+    End Sub
+
+    Private Sub DemoButton_StateChanged(sender As Object, e As EventArgs) Handles btnDemoMahasiswa.GotFocus, btnDemoDosen.GotFocus, btnDemoAdmin.GotFocus,
+                                                                                 btnDemoMahasiswa.LostFocus, btnDemoDosen.LostFocus, btnDemoAdmin.LostFocus,
+                                                                                 btnDemoMahasiswa.EnabledChanged, btnDemoDosen.EnabledChanged, btnDemoAdmin.EnabledChanged
+        DirectCast(sender, Button).Invalidate()
+    End Sub
+
+    Private Sub DemoButton_Paint(sender As Object, e As PaintEventArgs) Handles btnDemoMahasiswa.Paint, btnDemoDosen.Paint, btnDemoAdmin.Paint
+        Dim btn = DirectCast(sender, Button)
+        Dim g = e.Graphics
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        g.Clear(pnlDemoBar.BackColor)
+
+        Dim isHover As Boolean = (hoveredDemoButton Is btn)
+        Dim isPressed As Boolean = (pressedDemoButton Is btn)
+        Dim bgColor As Color
+        Dim borderColor As Color
+        Dim borderWidth As Single
+        Dim iconColor As Color
+        Dim textColor As Color
+
+        If Not btn.Enabled Then
+            bgColor = colorDemoPressedBg
+            borderColor = colorDemoBorder
+            borderWidth = 1.0F
+            iconColor = colorMuted
+            textColor = colorMuted
+        ElseIf isPressed Then
+            bgColor = colorDemoPressedBg
+            borderColor = colorNavy
+            borderWidth = 1.5F
+            iconColor = colorNavy
+            textColor = colorNavy
+        ElseIf btn.Focused Then
+            bgColor = If(isHover, colorDemoHoverBg, Color.White)
+            borderColor = colorNavy
+            borderWidth = 2.0F
+            iconColor = colorNavy
+            textColor = colorInk
+        ElseIf isHover Then
+            bgColor = colorDemoHoverBg
+            borderColor = colorNavy
+            borderWidth = 1.25F
+            iconColor = colorNavy
+            textColor = colorInk
+        Else
+            bgColor = Color.White
+            borderColor = colorDemoBorder
+            borderWidth = 1.0F
+            iconColor = colorInk
+            textColor = colorInk
+        End If
+
+        Dim pillRect As New RectangleF(1.0F, 1.0F, btn.Width - 2.5F, btn.Height - 2.5F)
+        Using path As GraphicsPath = GetRoundedPathF(pillRect, pillRect.Height / 2.0F),
+              brBg As New SolidBrush(bgColor),
+              penBdr As New Pen(borderColor, borderWidth)
+            g.FillPath(brBg, path)
+            g.DrawPath(penBdr, path)
+        End Using
+
+        Dim iconSize As Integer = Math.Max(14, CInt(Math.Round(btn.Height * 0.42F)))
+        Dim iconGap As Integer = 6
+        Dim textSize As Size = TextRenderer.MeasureText(btn.Text, btn.Font, Size.Empty, TextFormatFlags.NoPadding)
+        Dim startX As Integer = (btn.Width - (iconSize + iconGap + textSize.Width)) \ 2
+        Dim iconRect As New RectangleF(startX, (btn.Height - iconSize) / 2.0F, iconSize, iconSize)
+
+        DrawDemoRoleIcon(g, btn, iconRect, iconColor, bgColor)
+
+        Dim textRect As New Rectangle(startX + iconSize + iconGap, 0, textSize.Width + 4, btn.Height)
+        TextRenderer.DrawText(g, btn.Text, btn.Font, textRect, textColor, TextFormatFlags.VerticalCenter Or TextFormatFlags.Left Or TextFormatFlags.NoPadding)
+    End Sub
+
+    Private Sub DrawDemoRoleIcon(g As Graphics, btn As Button, bounds As RectangleF, fg As Color, cutout As Color)
+        Dim state = g.Save()
+        g.TranslateTransform(bounds.X, bounds.Y)
+        g.ScaleTransform(bounds.Width / 16.0F, bounds.Height / 16.0F)
+
+        Using brFg As New SolidBrush(fg),
+              penFg As New Pen(fg, 1.3F) With {.StartCap = LineCap.Round, .EndCap = LineCap.Round, .LineJoin = LineJoin.Round},
+              penCut As New Pen(cutout, 1.35F) With {.StartCap = LineCap.Round, .EndCap = LineCap.Round, .LineJoin = LineJoin.Round}
+            If btn Is btnDemoMahasiswa Then
+                Dim capTop() As PointF = {New PointF(8.0F, 2.2F), New PointF(15.0F, 5.8F), New PointF(8.0F, 9.4F), New PointF(1.0F, 5.8F)}
+                g.FillPolygon(brFg, capTop)
+                Dim capBase() As PointF = {New PointF(4.0F, 8.2F), New PointF(8.0F, 10.3F), New PointF(12.0F, 8.2F), New PointF(12.0F, 11.4F), New PointF(8.0F, 13.2F), New PointF(4.0F, 11.4F)}
+                g.FillPolygon(brFg, capBase)
+                g.DrawLine(penFg, 13.8F, 6.6F, 13.8F, 11.4F)
+            ElseIf btn Is btnDemoDosen Then
+                Using docPath As GraphicsPath = GetRoundedPathF(New RectangleF(3.0F, 1.5F, 10.0F, 13.0F), 1.6F)
+                    g.FillPath(brFg, docPath)
+                End Using
+                g.DrawLine(penCut, 5.4F, 5.3F, 10.6F, 5.3F)
+                g.DrawLine(penCut, 5.4F, 8.0F, 10.6F, 8.0F)
+                g.DrawLine(penCut, 5.4F, 10.7F, 8.8F, 10.7F)
+            Else
+                Dim shield() As PointF = {New PointF(8.0F, 1.5F), New PointF(13.6F, 3.6F), New PointF(13.6F, 7.6F), New PointF(11.6F, 11.7F), New PointF(8.0F, 14.4F), New PointF(4.4F, 11.7F), New PointF(2.4F, 7.6F), New PointF(2.4F, 3.6F)}
+                g.FillPolygon(brFg, shield)
+                Dim check() As PointF = {New PointF(5.5F, 8.0F), New PointF(7.3F, 9.8F), New PointF(10.8F, 5.9F)}
+                g.DrawLines(penCut, check)
+            End If
+        End Using
+
+        g.Restore(state)
+    End Sub
+
     Private Sub Inputs_KeyDown(sender As Object, e As KeyEventArgs) Handles txtEmail.KeyDown, txtPassword.KeyDown
         If e.KeyCode = Keys.Enter Then
             e.SuppressKeyPress = True
@@ -266,7 +475,7 @@ Public Class LoginForm
             Return
         End If
 
-        btnLogin.Enabled = False
+        SetLoginControlsEnabled(False)
         btnLogin.Text = "Memproses..."
         Me.Cursor = Cursors.WaitCursor
 
@@ -385,7 +594,7 @@ Public Class LoginForm
                                   "3. Cek pengaturan host, port, user, dan password pada file 'ModKoneksi.vb'."
             MessageBox.Show(pesan, "Gagal Koneksi Database", MessageBoxButtons.OK, MessageBoxIcon.Error)
         Finally
-            btnLogin.Enabled = True
+            SetLoginControlsEnabled(True)
             btnLogin.Text = "Masuk"
             Me.Cursor = Cursors.Default
         End Try

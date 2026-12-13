@@ -26,9 +26,16 @@ Partial Class LoginForm
     Friend WithEvents picLockIcon As System.Windows.Forms.PictureBox
     Friend WithEvents txtPassword As System.Windows.Forms.TextBox
     Friend WithEvents btnLogin As System.Windows.Forms.Button
+    Friend WithEvents pnlDemoBar As System.Windows.Forms.Panel
+    Friend WithEvents lblDemo As System.Windows.Forms.Label
+    Friend WithEvents btnDemoMahasiswa As System.Windows.Forms.Button
+    Friend WithEvents btnDemoDosen As System.Windows.Forms.Button
+    Friend WithEvents btnDemoAdmin As System.Windows.Forms.Button
+    Friend WithEvents demoToolTip As System.Windows.Forms.ToolTip
 
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
+        components = New System.ComponentModel.Container()
         pnlCard = New Panel()
         btnLogin = New Button()
         pnlPasswordInput = New Panel()
@@ -42,12 +49,19 @@ Partial Class LoginForm
         lblTitle = New Label()
         picTogglePassword = New PictureBox()
         picMailIcon = New PictureBox()
+        pnlDemoBar = New Panel()
+        btnDemoAdmin = New Button()
+        btnDemoDosen = New Button()
+        btnDemoMahasiswa = New Button()
+        lblDemo = New Label()
+        demoToolTip = New ToolTip(components)
         pnlCard.SuspendLayout()
         pnlPasswordInput.SuspendLayout()
         CType(picLockIcon, ComponentModel.ISupportInitialize).BeginInit()
         pnlEmailInput.SuspendLayout()
         CType(picTogglePassword, ComponentModel.ISupportInitialize).BeginInit()
         CType(picMailIcon, ComponentModel.ISupportInitialize).BeginInit()
+        pnlDemoBar.SuspendLayout()
         SuspendLayout()
         ' 
         ' pnlCard
@@ -60,7 +74,7 @@ Partial Class LoginForm
         pnlCard.Controls.Add(lblEmail)
         pnlCard.Controls.Add(lblSubtitle)
         pnlCard.Controls.Add(lblTitle)
-        pnlCard.Location = New Point(160, 95)
+        pnlCard.Location = New Point(160, 74)
         pnlCard.Name = "pnlCard"
         pnlCard.Size = New Size(400, 360)
         pnlCard.TabIndex = 0
@@ -197,6 +211,77 @@ Partial Class LoginForm
         picMailIcon.TabIndex = 0
         picMailIcon.TabStop = False
         ' 
+        ' pnlDemoBar
+        ' 
+        pnlDemoBar.BackColor = Color.FromArgb(CByte(248), CByte(250), CByte(252))
+        pnlDemoBar.Controls.Add(btnDemoAdmin)
+        pnlDemoBar.Controls.Add(btnDemoDosen)
+        pnlDemoBar.Controls.Add(btnDemoMahasiswa)
+        pnlDemoBar.Controls.Add(lblDemo)
+        pnlDemoBar.Location = New Point(182, 452)
+        pnlDemoBar.Name = "pnlDemoBar"
+        pnlDemoBar.Size = New Size(356, 36)
+        pnlDemoBar.TabIndex = 1
+        ' 
+        ' lblDemo
+        ' 
+        lblDemo.AutoSize = True
+        lblDemo.Font = New Font("Segoe UI Semibold", 8.5F, FontStyle.Bold)
+        lblDemo.ForeColor = Color.FromArgb(CByte(71), CByte(85), CByte(105))
+        lblDemo.Location = New Point(0, 9)
+        lblDemo.Name = "lblDemo"
+        lblDemo.Size = New Size(43, 19)
+        lblDemo.TabIndex = 0
+        lblDemo.Text = "Demo:"
+        ' 
+        ' btnDemoMahasiswa
+        ' 
+        btnDemoMahasiswa.AccessibleName = "Masuk demo sebagai Mahasiswa"
+        btnDemoMahasiswa.BackColor = Color.White
+        btnDemoMahasiswa.Cursor = Cursors.Hand
+        btnDemoMahasiswa.FlatAppearance.BorderSize = 0
+        btnDemoMahasiswa.FlatStyle = FlatStyle.Flat
+        btnDemoMahasiswa.Font = New Font("Segoe UI Semibold", 8.5F, FontStyle.Bold)
+        btnDemoMahasiswa.ForeColor = Color.FromArgb(CByte(15), CByte(23), CByte(42))
+        btnDemoMahasiswa.Location = New Point(52, 0)
+        btnDemoMahasiswa.Name = "btnDemoMahasiswa"
+        btnDemoMahasiswa.Size = New Size(112, 36)
+        btnDemoMahasiswa.TabIndex = 1
+        btnDemoMahasiswa.Text = "Mahasiswa"
+        btnDemoMahasiswa.UseVisualStyleBackColor = False
+        ' 
+        ' btnDemoDosen
+        ' 
+        btnDemoDosen.AccessibleName = "Masuk demo sebagai Dosen"
+        btnDemoDosen.BackColor = Color.White
+        btnDemoDosen.Cursor = Cursors.Hand
+        btnDemoDosen.FlatAppearance.BorderSize = 0
+        btnDemoDosen.FlatStyle = FlatStyle.Flat
+        btnDemoDosen.Font = New Font("Segoe UI Semibold", 8.5F, FontStyle.Bold)
+        btnDemoDosen.ForeColor = Color.FromArgb(CByte(15), CByte(23), CByte(42))
+        btnDemoDosen.Location = New Point(172, 0)
+        btnDemoDosen.Name = "btnDemoDosen"
+        btnDemoDosen.Size = New Size(88, 36)
+        btnDemoDosen.TabIndex = 2
+        btnDemoDosen.Text = "Dosen"
+        btnDemoDosen.UseVisualStyleBackColor = False
+        ' 
+        ' btnDemoAdmin
+        ' 
+        btnDemoAdmin.AccessibleName = "Masuk demo sebagai Admin"
+        btnDemoAdmin.BackColor = Color.White
+        btnDemoAdmin.Cursor = Cursors.Hand
+        btnDemoAdmin.FlatAppearance.BorderSize = 0
+        btnDemoAdmin.FlatStyle = FlatStyle.Flat
+        btnDemoAdmin.Font = New Font("Segoe UI Semibold", 8.5F, FontStyle.Bold)
+        btnDemoAdmin.ForeColor = Color.FromArgb(CByte(15), CByte(23), CByte(42))
+        btnDemoAdmin.Location = New Point(268, 0)
+        btnDemoAdmin.Name = "btnDemoAdmin"
+        btnDemoAdmin.Size = New Size(88, 36)
+        btnDemoAdmin.TabIndex = 3
+        btnDemoAdmin.Text = "Admin"
+        btnDemoAdmin.UseVisualStyleBackColor = False
+        ' 
         ' LoginForm
         ' 
         AcceptButton = btnLogin
@@ -204,9 +289,10 @@ Partial Class LoginForm
         AutoScaleMode = AutoScaleMode.Font
         BackColor = Color.FromArgb(CByte(248), CByte(250), CByte(252))
         ClientSize = New Size(720, 560)
+        Controls.Add(pnlDemoBar)
         Controls.Add(pnlCard)
         Font = New Font("Segoe UI", 9.0F)
-        MinimumSize = New Size(480, 460)
+        MinimumSize = New Size(480, 520)
         Name = "LoginForm"
         StartPosition = FormStartPosition.CenterScreen
         Text = "EDOM Portal - Masuk"
@@ -219,6 +305,8 @@ Partial Class LoginForm
         pnlEmailInput.PerformLayout()
         CType(picTogglePassword, ComponentModel.ISupportInitialize).EndInit()
         CType(picMailIcon, ComponentModel.ISupportInitialize).EndInit()
+        pnlDemoBar.ResumeLayout(False)
+        pnlDemoBar.PerformLayout()
         ResumeLayout(False)
     End Sub
 
