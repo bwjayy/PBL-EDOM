@@ -28,3 +28,12 @@ ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 
+# Local secrets & Python cache
+.env
+.env.local
+__pycache__/
+
+# Local documents
+Jurnal_EDOM_Fuzzy_Mamdani_Multinetics.docx
+~$*.docx
+

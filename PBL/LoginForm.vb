@@ -589,9 +589,9 @@ Public Class LoginForm
             Dim pesan As String = "Terjadi kendala saat menghubungkan ke database server:" & vbCrLf & vbCrLf &
                                   ex.Message & vbCrLf & vbCrLf &
                                   "Tips Penanganan:" & vbCrLf &
-                                  "1. Pastikan database server (MySQL XAMPP) sudah berjalan." & vbCrLf &
+                                  "1. Pastikan database server (MySQL XAMPP lokal atau server remote di file '.env') aktif dan dapat dijangkau." & vbCrLf &
                                   "2. Pastikan database 'edom_pbl' dan tabel-tabelnya sudah dibuat." & vbCrLf &
-                                  "3. Cek pengaturan host, port, user, dan password pada file 'ModKoneksi.vb'."
+                                  "3. Cek pengaturan host, port, user, password, dan SSL pada file '.env' atau 'ModKoneksi.vb'."
             MessageBox.Show(pesan, "Gagal Koneksi Database", MessageBoxButtons.OK, MessageBoxIcon.Error)
         Finally
             SetLoginControlsEnabled(True)

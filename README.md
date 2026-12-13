@@ -27,6 +27,8 @@ Berkas `database_edom.sql` di direktori utama membuat seluruh tabel yang dibutuh
 4. Klik tombol **Import** di bagian bawah. Database `edom_pbl` dan seluruh tabel serta data testing akan otomatis terbuat.
 
 > Catatan: Secara default aplikasi diarahkan ke `127.0.0.1` (port `3306` / fallback `3307`, database `edom_pbl`, user `root`). Jika konfigurasi server berbeda, atur lewat `PBL/ModKoneksi.vb` atau variabel lingkungan `EDOM_DB_HOST`, `EDOM_DB_PORT`, `EDOM_DB_NAME`, `EDOM_DB_USER`, dan `EDOM_DB_PASS`.
+>
+> Untuk memakai database bersama di cloud (misalnya TiDB Cloud), salin `.env.example` menjadi `.env`, isi `EDOM_DB_HOST`, `EDOM_DB_PORT`, `EDOM_DB_NAME`, `EDOM_DB_USER`, `EDOM_DB_PASS`, dan `EDOM_DB_SSL` (`VerifyFull` atau `Required`), lalu simpan hanya secara lokal tanpa meng-commit `.env` ke Git.
 
 ### 2. Menjalankan Aplikasi
 1. Buka berkas solusi `PBL.sln` di **Visual Studio 2022**.

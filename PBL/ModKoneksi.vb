@@ -1,29 +1,131 @@
 Imports System.Data
 Imports System.Data.Common
+Imports System.IO
 Imports System.Security.Cryptography
 Imports System.Text
 Imports MySql.Data.MySqlClient
 
 Public Module ModKoneksi
 
+    ' Load .env before initializing connection settings so field order stays valid.
+    Private ReadOnly DotEnvValues As Dictionary(Of String, String) = LoadDotEnvValues()
+
     Public MySqlHost As String = GetEnvOrDefault("EDOM_DB_HOST", "127.0.0.1")
     Public MySqlPort As Integer = GetEnvIntOrDefault("EDOM_DB_PORT", 3306)
     Public MySqlDatabase As String = GetEnvOrDefault("EDOM_DB_NAME", "edom_pbl")
     Public MySqlUser As String = GetEnvOrDefault("EDOM_DB_USER", "root")
     Public MySqlPassword As String = GetEnvOrDefault("EDOM_DB_PASS", "", allowEmpty:=True)
+    Public MySqlSslModeValue As MySqlSslMode = ParseSslMode(GetEnvOrDefault("EDOM_DB_SSL", ""), MySqlHost)
+
+    Friend Function TryParseEnvLine(line As String, ByRef key As String, ByRef value As String) As Boolean
+        key = String.Empty
+        value = String.Empty
+        If String.IsNullOrWhiteSpace(line) Then Return False
+
+        Dim trimmed As String = line.Trim()
+        If trimmed.StartsWith("#"c) Then Return False
+        If trimmed.StartsWith("export ", StringComparison.OrdinalIgnoreCase) Then
+            trimmed = trimmed.Substring(7).TrimStart()
+        End If
+
+        Dim eqIdx As Integer = trimmed.IndexOf("="c)
+        If eqIdx <= 0 Then Return False
+
+        key = trimmed.Substring(0, eqIdx).Trim()
+        If String.IsNullOrEmpty(key) Then Return False
+
+        Dim rawVal As String = trimmed.Substring(eqIdx + 1).Trim()
+        If rawVal.Length >= 2 AndAlso
+           ((rawVal.StartsWith(""""c) AndAlso rawVal.EndsWith(""""c)) OrElse
+            (rawVal.StartsWith("'"c) AndAlso rawVal.EndsWith("'"c))) Then
+            rawVal = rawVal.Substring(1, rawVal.Length - 2)
+        End If
+
+        value = rawVal
+        Return True
+    End Function
+
+    Private Function LoadDotEnvValues() As Dictionary(Of String, String)
+        Dim result As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        Dim searchRoots As String() = {AppContext.BaseDirectory, Directory.GetCurrentDirectory()}
+
+        For Each root In searchRoots
+            If String.IsNullOrWhiteSpace(root) Then Continue For
+            Try
+                Dim dir As New DirectoryInfo(root)
+                For depth As Integer = 0 To 6
+                    If dir Is Nothing Then Exit For
+                    Dim envPath As String = Path.Combine(dir.FullName, ".env")
+                    If File.Exists(envPath) Then
+                        For Each line In File.ReadAllLines(envPath)
+                            Dim k As String = Nothing
+                            Dim v As String = Nothing
+                            If TryParseEnvLine(line, k, v) Then
+                                result(k) = v
+                            End If
+                        Next
+                        Return result
+                    End If
+                    dir = dir.Parent
+                Next
+            Catch
+                ' Ignore inaccessible paths and fall back to process env vars / defaults.
+            End Try
+        Next
+
+        Return result
+    End Function
 
     Private Function GetEnvOrDefault(name As String, fallback As String, Optional allowEmpty As Boolean = False) As String
         Dim val As String = Environment.GetEnvironmentVariable(name)
-        If val Is Nothing OrElse (Not allowEmpty AndAlso String.IsNullOrWhiteSpace(val)) Then Return fallback
-        Return If(allowEmpty, val, val.Trim())
+        If val IsNot Nothing AndAlso (allowEmpty OrElse Not String.IsNullOrWhiteSpace(val)) Then
+            Return If(allowEmpty, val, val.Trim())
+        End If
+
+        Dim fileVal As String = Nothing
+        If DotEnvValues.TryGetValue(name, fileVal) AndAlso (allowEmpty OrElse Not String.IsNullOrWhiteSpace(fileVal)) Then
+            Return If(allowEmpty, fileVal, fileVal.Trim())
+        End If
+
+        Return fallback
     End Function
 
     Private Function GetEnvIntOrDefault(name As String, fallback As Integer) As Integer
+        Dim raw As String = GetEnvOrDefault(name, String.Empty)
         Dim parsed As Integer
-        If Integer.TryParse(Environment.GetEnvironmentVariable(name), parsed) AndAlso parsed > 0 Then
+        If Integer.TryParse(raw, parsed) AndAlso parsed > 0 Then
             Return parsed
         End If
         Return fallback
+    End Function
+
+    Friend Function IsLocalHost(host As String) As Boolean
+        If String.IsNullOrWhiteSpace(host) Then Return True
+        Dim h As String = host.Trim()
+        Return h.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase) OrElse
+               h.Equals("localhost", StringComparison.OrdinalIgnoreCase) OrElse
+               h.Equals("::1", StringComparison.OrdinalIgnoreCase)
+    End Function
+
+    Friend Function ParseSslMode(raw As String, host As String) As MySqlSslMode
+        If String.IsNullOrWhiteSpace(raw) Then
+            Return If(IsLocalHost(host), MySqlSslMode.Disabled, MySqlSslMode.Required)
+        End If
+
+        Select Case raw.Trim().ToLowerInvariant()
+            Case "disabled", "none"
+                Return MySqlSslMode.Disabled
+            Case "preferred"
+                Return MySqlSslMode.Preferred
+            Case "required"
+                Return MySqlSslMode.Required
+            Case "verifyca"
+                Return MySqlSslMode.VerifyCA
+            Case "verifyfull"
+                Return MySqlSslMode.VerifyFull
+            Case Else
+                Return MySqlSslMode.Required
+        End Select
     End Function
 
     Private Const Pbkdf2Prefix As String = "pbkdf2"
@@ -38,9 +140,9 @@ Public Module ModKoneksi
             .Database = MySqlDatabase,
             .UserID = MySqlUser,
             .Password = MySqlPassword,
-            .SslMode = MySqlSslMode.Disabled,
+            .SslMode = MySqlSslModeValue,
             .CharacterSet = "utf8mb4",
-            .ConnectionTimeout = 5
+            .ConnectionTimeout = CUInt(If(IsLocalHost(MySqlHost), 5, 15))
         }
         Return builder.ConnectionString
     End Function
@@ -49,13 +151,15 @@ Public Module ModKoneksi
         Return New MySqlConnection(GetConnectionString())
     End Function
 
-    ' Fallback between XAMPP ports 3306 and 3307 when local default differs.
+    ' Fallback between XAMPP ports 3306 and 3307 only when targeting localhost.
     Public Function OpenConnection() As DbConnection
         Try
             Dim conn As DbConnection = GetNewConnection()
             conn.Open()
             Return conn
         Catch ex As Exception
+            If Not IsLocalHost(MySqlHost) Then Throw
+
             Dim altPort As Integer = If(MySqlPort = 3307, 3306, 3307)
             Dim origPort As Integer = MySqlPort
             MySqlPort = altPort

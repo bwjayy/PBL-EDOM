@@ -15,6 +15,20 @@ Public Module EdomSelfCheck
         If Not ModKoneksi.GetConnectionString().Contains(ModKoneksi.MySqlDatabase) Then
             Throw New Exception("GetConnectionString tidak menyertakan MySqlDatabase.")
         End If
+        Dim parsedKey As String = Nothing
+        Dim parsedVal As String = Nothing
+        If Not ModKoneksi.TryParseEnvLine("EDOM_DB_PASS=""abc=123""", parsedKey, parsedVal) OrElse
+           parsedKey <> "EDOM_DB_PASS" OrElse parsedVal <> "abc=123" Then
+            Throw New Exception("TryParseEnvLine gagal mengurai nilai bertanda petik dengan '='.")
+        End If
+        If Not ModKoneksi.IsLocalHost("127.0.0.1") OrElse
+           ModKoneksi.IsLocalHost("gateway01.ap-southeast-1.prod.aws.tidbcloud.com") Then
+            Throw New Exception("IsLocalHost salah mengenali host lokal vs remote.")
+        End If
+        If ModKoneksi.ParseSslMode("", "gateway01.ap-southeast-1.prod.aws.tidbcloud.com") <> MySql.Data.MySqlClient.MySqlSslMode.Required OrElse
+           ModKoneksi.ParseSslMode("VerifyFull", "gateway01.ap-southeast-1.prod.aws.tidbcloud.com") <> MySql.Data.MySqlClient.MySqlSslMode.VerifyFull Then
+            Throw New Exception("ParseSslMode tidak mengembalikan mode TLS yang diharapkan.")
+        End If
     End Sub
 
     Private Sub CheckParseKelasList()

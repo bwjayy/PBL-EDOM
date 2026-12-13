@@ -152,8 +152,10 @@ def defuzzify_centroid_integral(mk, mc, mb):
             continue
         y1 = mu_output(p, mk, mc, mb)
         y2 = mu_output(q, mk, mc, mb)
-        total_area += 0.5 * (y1 + y2) * (q - p)
-        total_moment += ((q - p) / 6.0) * (p * (2.0 * y1 + y2) + q * (y1 + 2.0 * y2))
+        a = (y2 - y1) / (q - p)
+        b = y1 - a * p
+        total_area += (a / 2.0) * (q**2 - p**2) + b * (q - p)
+        total_moment += (a / 3.0) * (q**3 - p**3) + (b / 2.0) * (q**2 - p**2)
 
     return (total_moment / total_area) if total_area > 0.0 else 0.0
 
@@ -175,9 +177,9 @@ def infer(ped, pro, kep, sos):
             out_mu[cls] = alpha
 
     skor = defuzzify_centroid_integral(out_mu[0], out_mu[1], out_mu[2])
-    if skor < 40.0:
+    if skor < 37.5:
         predikat = "Kurang"
-    elif skor <= 65.0:
+    elif skor <= 62.5:
         predikat = "Cukup"
     else:
         predikat = "Baik"
@@ -204,13 +206,16 @@ def run_self_tests():
     assert abs(s - 80.5556) < 0.01 and p == "Baik", (s, p)
 
     s, p, om = infer(3.5, 3.5, 3.5, 3.5)
-    assert om == [0.0, 0.5, 0.5] and p == "Baik" and s > 65.0, (s, p, om)
+    assert om == [0.0, 0.5, 0.5] and p == "Baik" and s > 62.5, (s, p, om)
 
     s, p, _ = infer(4.2, 4.2, 4.2, 1.8)
     assert abs(s - 50.0) < 0.01 and p == "Cukup", (s, p)
 
     s, p, _ = infer(1.8, 4.2, 1.8, 4.2)
     assert p == "Kurang", (s, p)
+
+    s, p, om = infer(3.9778, 3.8000, 4.0667, 3.5000)
+    assert abs(s - 76.9815) < 0.001 and p == "Baik" and abs(om[1] - 0.0222) < 1e-9 and abs(om[2] - 0.5) < 1e-9, (s, p, om)
 
     for bad in (0.5, 5.5):
         try:
