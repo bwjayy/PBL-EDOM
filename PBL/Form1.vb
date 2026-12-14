@@ -23,6 +23,7 @@ Public Class Form1
     Private currentTab As String = "ALL"
     Private edomLocked As Boolean = False
     Private isInitializing As Boolean = True
+    Private lastProgressPercent As Integer = 0
     Private lblTableEmpty As Label
 
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
@@ -338,11 +339,12 @@ Public Class Form1
         Next
 
         Dim percent As Integer = If(totalCount > 0, CInt((doneCount / totalCount) * 100), 0)
+        lastProgressPercent = percent
         Dim isComplete As Boolean = (totalCount > 0 AndAlso doneCount >= totalCount)
         lblKpi2Value.Text = doneCount.ToString() & " / " & totalCount.ToString() & " Selesai (" & percent.ToString() & "%)"
         lblKpi2Value.ForeColor = If(isComplete, colorGreen, colorNavy)
         pnlProgressBarFill.BackColor = If(isComplete, colorGreen, colorNavy)
-        pnlProgressBarFill.Width = CInt((percent / 100.0!) * pnlProgressBarBg.Width)
+        pnlProgressBarFill.Width = CInt(Math.Round((lastProgressPercent / 100.0!) * pnlProgressBarBg.Width))
         btnTabPending.Text = "Belum Terisi (" & (totalCount - doneCount).ToString() & ")"
     End Sub
 
@@ -389,6 +391,7 @@ Public Class Form1
 
     Private Sub ModernCard_Paint(sender As Object, e As PaintEventArgs) Handles pnlTableCard.Paint
         Dim pnl = CType(sender, Panel)
+        e.Graphics.Clear(Color.FromArgb(248, 250, 252))
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnl.Width - 1, pnl.Height - 1)
         Using path As GraphicsPath = GetRoundedPath(rect, 10), br As New SolidBrush(Color.White), penBdr As New Pen(colorBorder, 1.0!)
@@ -410,6 +413,7 @@ Public Class Form1
     End Sub
 
     Private Sub DrawKpiCard(card As Panel, g As Graphics, badgeBg As Color, iconColor As Color, iconType As Integer)
+        g.Clear(Color.FromArgb(248, 250, 252))
         g.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, card.Width - 1, card.Height - 1)
         Using path As GraphicsPath = GetRoundedPath(rect, 10), br As New SolidBrush(Color.White), penBdr As New Pen(colorBorder, 1.0!)
@@ -418,7 +422,8 @@ Public Class Form1
         End Using
 
         ' Top-right rounded badge icon
-        Dim badgeRect As New Rectangle(card.Width - 46, 16, 30, 30)
+        Dim badgeTop As Integer = Math.Max(12, If(lblKpi1Title IsNot Nothing, lblKpi1Title.Top - 4, 16))
+        Dim badgeRect As New Rectangle(card.Width - 46, badgeTop, 30, 30)
         Using bPath As GraphicsPath = GetRoundedPath(badgeRect, 6), bBr As New SolidBrush(badgeBg)
             g.FillPath(bBr, bPath)
         End Using
@@ -449,6 +454,7 @@ Public Class Form1
     End Sub
 
     Private Sub pnlAlert_Paint(sender As Object, e As PaintEventArgs) Handles pnlAlert.Paint
+        e.Graphics.Clear(Color.FromArgb(248, 250, 252))
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnlAlert.Width - 1, pnlAlert.Height - 1)
         Using path As GraphicsPath = GetRoundedPath(rect, 8), br As New SolidBrush(Color.White), penBdr As New Pen(colorBorder, 1.0!)
@@ -537,30 +543,63 @@ Public Class Form1
 
     Private Sub AturLayoutResponsif()
         If pnlContent Is Nothing OrElse pnlScrollBody Is Nothing Then Return
-        Dim w As Integer = Math.Max(840, pnlScrollBody.ClientSize.Width - 64)
-        pnlContent.Left = 32
+        Dim dpiScale As Single = Math.Max(1.0F, Me.DeviceDpi / 96.0F)
+        Dim marginX As Integer = CInt(Math.Round(32 * dpiScale))
+        Dim w As Integer = Math.Max(CInt(Math.Round(840 * dpiScale)), pnlScrollBody.ClientSize.Width - (marginX * 2))
+        pnlContent.Left = marginX
         pnlContent.Width = w
 
-        Dim cardSpacing As Integer = 16
-        Dim cardHeight As Integer = 130
+        Dim titleGap As Integer = CInt(Math.Round(6 * dpiScale))
+        lblKpi1Value.Top = lblKpi1Title.Bottom + titleGap
+        lblKpi2Value.Top = lblKpi2Title.Bottom + titleGap
+        pnlProgressBarBg.Top = lblKpi2Value.Bottom + CInt(Math.Round(12 * dpiScale))
+        lblKpi3Value.Top = lblKpi3Title.Bottom + titleGap
+        lblCountdownBadge.Top = lblKpi3Value.Bottom + CInt(Math.Round(8 * dpiScale))
+        UpdateCountdownBadgeRegion()
+
+        Dim padBottom As Integer = CInt(Math.Round(18 * dpiScale))
+        Dim minCardHeight As Integer = CInt(Math.Round(130 * dpiScale))
+        Dim neededHeight As Integer = Math.Max(
+            Math.Max(lblKpi1Value.Bottom, pnlProgressBarBg.Bottom),
+            lblCountdownBadge.Bottom
+        ) + padBottom
+        Dim cardHeight As Integer = Math.Max(minCardHeight, neededHeight)
+
+        Dim cardSpacing As Integer = CInt(Math.Round(16 * dpiScale))
         Dim cardWidth As Integer = (w - (cardSpacing * 2)) \ 3
+        Dim card3Left As Integer = (cardWidth * 2) + (cardSpacing * 2)
+        Dim card3Width As Integer = w - card3Left
 
         cardTotalMatkul.SetBounds(0, 0, cardWidth, cardHeight)
         cardProgress.SetBounds(cardTotalMatkul.Right + cardSpacing, 0, cardWidth, cardHeight)
-        cardDeadline.SetBounds(cardProgress.Right + cardSpacing, 0, cardWidth, cardHeight)
+        cardDeadline.SetBounds(card3Left, 0, card3Width, cardHeight)
         pnlKpiRow.Height = cardHeight + 4
         pnlKpiRow.Width = w
 
-        pnlProgressBarBg.Width = Math.Max(120, cardWidth - 40)
+        Dim barMarginX As Integer = Math.Max(16, pnlProgressBarBg.Left)
+        pnlProgressBarBg.Width = Math.Max(120, cardProgress.ClientSize.Width - (barMarginX * 2))
+        pnlProgressBarFill.Width = CInt(Math.Round((lastProgressPercent / 100.0!) * pnlProgressBarBg.Width))
 
+        Dim sectionGap As Integer = CInt(Math.Round(18 * dpiScale))
+        pnlAlert.Top = pnlKpiRow.Bottom + sectionGap
         pnlAlert.Width = w
-        lblAlertText.Width = w - 40
+        lblAlertText.Width = Math.Max(200, w - (lblAlertText.Left * 2))
 
+        pnlTableCard.Top = pnlAlert.Bottom + sectionGap
         pnlTableCard.Width = w
-        dgvEdom.Width = w - 42
-        If lblTableEmpty IsNot Nothing Then lblTableEmpty.Width = w - 42
-        lblTablePeriode.Left = w - lblTablePeriode.Width - 21
-        pnlContent.Height = pnlTableCard.Bottom + 32
+        Dim tblMarginX As Integer = Math.Max(16, dgvEdom.Left)
+        dgvEdom.Width = Math.Max(400, w - (tblMarginX * 2))
+        If lblTableEmpty IsNot Nothing Then lblTableEmpty.Width = dgvEdom.Width
+        lblTablePeriode.Left = w - lblTablePeriode.Width - tblMarginX
+        pnlContent.Height = pnlTableCard.Bottom + CInt(Math.Round(32 * dpiScale))
+
+        ' Panels lack ResizeRedraw, so invalidate custom-painted surfaces after resizing.
+        cardTotalMatkul.Invalidate()
+        cardProgress.Invalidate()
+        cardDeadline.Invalidate()
+        pnlAlert.Invalidate()
+        pnlTableCard.Invalidate()
+        pnlTopbar.Invalidate()
     End Sub
 
     Private Function GetRoundedPath(rect As Rectangle, radius As Integer) As GraphicsPath

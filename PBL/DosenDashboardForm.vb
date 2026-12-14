@@ -507,6 +507,7 @@ Public Class DosenDashboardForm
 
     Private Sub ModernCard_Paint(sender As Object, e As PaintEventArgs) Handles pnlTableCard.Paint, cardSkor.Paint, cardKategori.Paint, cardResponden.Paint
         Dim pnl = CType(sender, Panel)
+        e.Graphics.Clear(Color.FromArgb(248, 250, 252))
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnl.Width - 1, pnl.Height - 1)
         Using path As GraphicsPath = GetRoundedPath(rect, 10), br As New SolidBrush(Color.White), penBdr As New Pen(colorBorder, 1.0!)
@@ -516,6 +517,7 @@ Public Class DosenDashboardForm
     End Sub
 
     Private Sub pnlAiBanner_Paint(sender As Object, e As PaintEventArgs) Handles pnlAiBanner.Paint
+        e.Graphics.Clear(Color.FromArgb(248, 250, 252))
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnlAiBanner.Width - 1, pnlAiBanner.Height - 1)
         Using path As GraphicsPath = GetRoundedPath(rect, 10), br As New SolidBrush(Color.White), penBdr As New Pen(colorBorder, 1.0!)
@@ -568,6 +570,13 @@ Public Class DosenDashboardForm
             End If
             pnlChartCard.Invalidate()
         End If
+
+        pnlAiBanner.Invalidate()
+        cardSkor.Invalidate()
+        cardKategori.Invalidate()
+        cardResponden.Invalidate()
+        pnlTableCard.Invalidate()
+        pnlTopbar.Invalidate()
     End Sub
 
     Private Sub btnLogout_Click(sender As Object, e As EventArgs) Handles btnLogout.Click

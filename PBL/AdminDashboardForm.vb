@@ -686,6 +686,7 @@ Public Class AdminDashboardForm
 
     Private Sub ModernCard_Paint(sender As Object, e As PaintEventArgs) Handles pnlTableCard.Paint, cardDosen.Paint, cardMhs.Paint, cardKelas.Paint
         Dim pnl = CType(sender, Panel)
+        e.Graphics.Clear(Color.FromArgb(248, 250, 252))
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
         Dim rect As New Rectangle(0, 0, pnl.Width - 1, pnl.Height - 1)
         Using path As GraphicsPath = GetRoundedPath(rect, 10), br As New SolidBrush(Color.White), penBdr As New Pen(colorBorder, 1.0!)
@@ -760,12 +761,20 @@ Public Class AdminDashboardForm
 
         UpdateToolbarRegions()
 
+        cardDosen.Invalidate()
+        cardMhs.Invalidate()
+        cardKelas.Invalidate()
+        pnlTableCard.Invalidate()
+        pnlSearchBox.Invalidate()
+        pnlTopbar.Invalidate()
+
         Dim lockCard = pnlContent.Controls("pnlEdomLock")
         If lockCard IsNot Nothing Then
             lockCard.Width = w
             If lblEdomLockDescription IsNot Nothing Then
                 lblEdomLockDescription.Width = Math.Max(200, lockCard.ClientSize.Width - lblEdomLockDescription.Left - 18)
             End If
+            lockCard.Invalidate()
         End If
 
         If pnlContentAkun IsNot Nothing Then
@@ -787,6 +796,12 @@ Public Class AdminDashboardForm
             btnTambahAkun.Left = pnlAkunHeaderRow.Width - btnTambahAkun.Width
             pnlAkunSearchBox.Left = pnlAkunFilterToolbar.Width - pnlAkunSearchBox.Width
             cmbAkunFilterProdi.Left = pnlAkunSearchBox.Left - cmbAkunFilterProdi.Width - 12
+
+            cardAkunTotal.Invalidate()
+            cardAkunDosen.Invalidate()
+            cardAkunMhs.Invalidate()
+            pnlAkunTableCard.Invalidate()
+            pnlAkunSearchBox.Invalidate()
         End If
 
         If pnlContentSoal IsNot Nothing Then
@@ -807,6 +822,12 @@ Public Class AdminDashboardForm
 
             btnTambahSoal.Left = pnlSoalHeaderRow.Width - btnTambahSoal.Width
             pnlSoalSearchBox.Left = pnlSoalFilterToolbar.Width - pnlSoalSearchBox.Width
+
+            cardSoalTotal.Invalidate()
+            cardSoalAktif.Invalidate()
+            cardSoalKategori.Invalidate()
+            pnlSoalTableCard.Invalidate()
+            pnlSoalSearchBox.Invalidate()
         End If
     End Sub
 
